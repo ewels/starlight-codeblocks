@@ -127,6 +127,27 @@ test('serialises the tokens of each step with the colours of both themes, and un
   expect(data[0].map(([k]) => k)).not.toContain(key(data[1], 'use')[0]);
 });
 
+test("a linked token carries the link's class, so it keeps its underline while it moves", async () => {
+  const { data } = await renderSteps([
+    block('', '// [!link /createClient/ /reference/client/]\ncreateClient()'),
+    block('', 'createClient()\nx()'),
+  ]);
+  expect(data[0].find(([, c]) => c === 'createClient')?.[3]).toBe('scb-link');
+  expect(data[0].find(([, c]) => c === '()')?.[3]).toBeUndefined();
+});
+
+test('an unchanged line keeps all its keys when a line that starts the same way goes in above it', async () => {
+  const { data } = await renderSteps([
+    block('', 'const app = express();\n\napp.listen(3000);'),
+    block('', "const app = express();\n\napp.get('/health');\n\napp.listen(3000);"),
+  ]);
+  const lastLine = (step: StepTokens) => {
+    const breaks = step.flatMap(([, c], i) => (c === '\n' ? [i] : []));
+    return step.slice((breaks.at(-2) ?? -1) + 1, -1).map(([k]) => k);
+  };
+  expect(lastLine(data[1])).toEqual(lastLine(data[0]));
+});
+
 test('a step that repeats an earlier step has no duplicate keys', async () => {
   const x = '{\nbar()\nx = 1\n{\nfoo(x)\n{\nx = 1';
   const { data } = await renderSteps([

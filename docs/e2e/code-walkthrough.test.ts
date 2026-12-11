@@ -93,8 +93,8 @@ test('animates the tokens in the theme colours with a green tint on new lines, o
   const final = await css(current(page).locator('.ec-line span', { hasText: /^listen$/ }), 'color');
   await current(page).getByRole('button', { name: 'Next' }).click();
   const anim = current(page).locator('.scb-steps-anim');
-  const tint = current(page).locator('.scb-steps-anim > .scb-steps-new');
   const line = current(page).locator('.ec-line', { hasText: 'app.use(express.json());' });
+  const tint = current(page).locator('.ec-line.scb-steps-new');
   if (reduced()) {
     await expect(anim).toHaveCount(0);
     await expect(tint).toHaveCount(0);
@@ -108,14 +108,14 @@ test('animates the tokens in the theme colours with a green tint on new lines, o
     );
     // New tokens fade in while the others move.
     expect(new Set(delays)).toEqual(new Set(['0s']));
-    // Only the added line of step 2 is new.
+    // Only the added line of step 2 is new, and the real line carries the tint while the tokens move over it.
     await expect(tint).toHaveCount(1);
-    const { top, lineHeight, colour, name, duration, delay } = await tint.evaluate((el) => {
+    await expect(tint).toContainText('app.use(express.json());');
+    const { colour, name, duration, delay } = await tint.evaluate((el) => {
       const style = getComputedStyle(el);
       return {
-        top: el.getBoundingClientRect().top - (el.parentElement as HTMLElement).getBoundingClientRect().top,
-        lineHeight: el.getBoundingClientRect().height,
-        colour: style.backgroundColor,
+        // The tint is an inset shadow, so that a highlighted line keeps its background under it.
+        colour: style.boxShadow.match(/^.*\)/)?.[0] ?? '',
         name: style.animationName,
         duration: style.animationDuration,
         delay: style.animationDelay,
@@ -125,7 +125,6 @@ test('animates the tokens in the theme colours with a green tint on new lines, o
     expect(duration).toBe('1s');
     // The tint starts with the move and the new tokens.
     expect(delay).toBe('0s');
-    expect(top).toBeGreaterThan(lineHeight);
     // Canvas turns any CSS colour syntax, such as color-mix() results, into RGBA.
     const [r = 0, g = 0, b = 0, a = 255] = await page.evaluate((colour) => {
       const ctx = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
@@ -137,7 +136,6 @@ test('animates the tokens in the theme colours with a green tint on new lines, o
     expect(a).toBeGreaterThan(0);
     expect(a).toBeLessThanOrEqual(0.3 * 255 + 1);
     await expect(token).toHaveCSS('color', final);
-    // The real line takes over the tint after the tokens move, then drops it.
     await expect(anim).toHaveCount(0);
     await expect(line).not.toHaveClass(/scb-steps-new/, { timeout: 2000 });
   }

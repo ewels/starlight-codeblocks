@@ -37,7 +37,7 @@ function setup(root: HTMLElement) {
       if (animation && tokens[from] && tokens[v] && !reduce.matches && !hides) {
         const { animate } = await animation;
         if (active !== step) return;
-        stop = animate(group, tokens[from], tokens[v]);
+        stop = animate(group, tokens[from], tokens[v], versions[from]);
       }
     }
     const focus = list(step.dataset.scbFocus);

@@ -31,7 +31,8 @@ function setup(root: HTMLElement) {
     const dot = groups[k].querySelector<HTMLElement>(`[data-scb-steps-go="${k}"]`);
     if (live) live.textContent = dot?.getAttribute('aria-label') ?? '';
     if (control) focus(groups[k], control, k);
-    if (motion && !reduce.matches && steps[from] && steps[k]) stop = animate(groups[k], steps[from], steps[k]);
+    if (motion && !reduce.matches && steps[from] && steps[k])
+      stop = animate(groups[k], steps[from], steps[k], groups[from]);
   };
 
   root.addEventListener('click', (event) => {

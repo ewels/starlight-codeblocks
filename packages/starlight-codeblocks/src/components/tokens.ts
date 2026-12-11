@@ -12,6 +12,7 @@ export interface Token {
   content: string;
   offset: number;
   htmlStyle?: string;
+  htmlClass?: string;
 }
 
 // Decorations that other features add inside a line. Keep in step with their unselectable elements.
@@ -38,21 +39,28 @@ export function readTokens(figure: Element): { code: string; lines: Token[][] } 
   );
   const lines = shown.map((line) => {
     const tokens: Token[] = [];
-    const walk = (nodes: ElementContent[], styles: string[]) => {
+    const walk = (nodes: ElementContent[], styles: string[], classes: string[]) => {
       for (const node of nodes) {
         if (node.type === 'text') {
           // Expressive Code puts a line break in empty lines.
           const content = node.value.replaceAll('\n', '');
           if (!content) continue;
-          tokens.push({ content, offset, htmlStyle: styles.join(';') || undefined });
+          tokens.push({
+            content,
+            offset,
+            htmlStyle: styles.join(';') || undefined,
+            htmlClass: classes.join(' ') || undefined,
+          });
           offset += content.length;
         } else if (node.type === 'element' && (matches(SKIP_SOURCE, node) || !matches(DECORATIONS, node))) {
           const style = String(node.properties.style ?? '');
-          walk(node.children, style.startsWith('--') ? [...styles, style] : styles);
+          // A link's class keeps its underline on the animated token.
+          const link = node.tagName === 'a' ? getClassNames(node) : [];
+          walk(node.children, style.startsWith('--') ? [...styles, style] : styles, [...classes, ...link]);
         }
       }
     };
-    walk(select('.code', line)?.children ?? [], []);
+    walk(select('.code', line)?.children ?? [], [], []);
     offset += 1;
     return tokens;
   });
