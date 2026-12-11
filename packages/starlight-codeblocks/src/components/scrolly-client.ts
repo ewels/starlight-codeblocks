@@ -11,13 +11,15 @@ function setup(root: HTMLElement) {
   const versions = [...root.querySelectorAll<HTMLElement>(`.${S}-code > .expressive-code`)];
   const data = root.querySelector(`.${S}-code > script`)?.textContent;
   const tokens = data ? (JSON.parse(data) as StepTokens[]) : [];
-  // Only blocks with several versions load the animation.
-  const animation = tokens.length > 0 ? import('./animate.ts') : undefined;
+  // Only blocks with several versions load the animation. Until it loads, versions change without it.
+  let animation: typeof import('./animate.ts') | undefined;
+  if (tokens.length > 0)
+    void import('./animate.ts').then((module) => {
+      animation = module;
+    });
   let version = 0;
-  let active: HTMLElement | undefined;
   let stop = () => {};
-  const show = async (step: HTMLElement) => {
-    active = step;
+  const show = (step: HTMLElement) => {
     for (const s of steps) s.classList.toggle(`${S}-on`, s === step);
     const v = Number(step.dataset.scbVersion ?? 0);
     const group = versions[v];
@@ -26,19 +28,17 @@ function setup(root: HTMLElement) {
       stop();
       const from = version;
       version = v;
+      const motion = !reduce.matches && tokens[from] && tokens[v] ? animation : undefined;
+      const old = motion?.snapshot(versions[from]);
       // The old version turns `visibility: hidden`, which would drop keyboard focus to the body.
       const focused = focusables(versions[from]).indexOf(document.activeElement as HTMLElement);
       for (const g of versions) g.classList.toggle(`${S}-current`, g === group);
       const next = focused < 0 ? undefined : focusables(group);
       const target = next?.[Math.min(focused, next.length - 1)];
       target?.focus({ preventScroll: true });
-      // The animation hides the real code, and with it a focused line.
-      const hides = target && group.querySelector('pre > code')?.contains(target);
-      if (animation && tokens[from] && tokens[v] && !reduce.matches && !hides) {
-        const { animate } = await animation;
-        if (active !== step) return;
-        stop = animate(group, tokens[from], tokens[v], versions[from]);
-      }
+      // The animation hides the text of a changed line, which would drop focus from a link in it.
+      const hides = target?.closest('pre > code .code');
+      if (motion && old && !hides) stop = motion.animate(group, tokens[from], tokens[v], old);
     }
     const focus = list(step.dataset.scbFocus);
     const mark = list(step.dataset.scbMark);
@@ -69,7 +69,7 @@ function setup(root: HTMLElement) {
       const distance = Math.max(top - line, line - bottom, 0);
       if (distance < bestDistance) [best, bestDistance] = [step, distance];
     }
-    if (best && !best.classList.contains(`${S}-on`)) void show(best);
+    if (best && !best.classList.contains(`${S}-on`)) show(best);
   };
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(pick);
@@ -113,7 +113,7 @@ function setup(root: HTMLElement) {
       moving = false;
     }
     if (!wide) return;
-    void show(step);
+    show(step);
     // After the permalinks script scrolls to the line, which in the sticky column need not reach the step.
     requestAnimationFrame(() =>
       scrollBy({ top: step.getBoundingClientRect().top - line + 1, behavior: reduce.matches ? 'auto' : 'smooth' }),
