@@ -1,6 +1,6 @@
 import { MagicMoveRenderer } from '@shikijs/magic-move/renderer';
 import type { KeyedTokensInfo } from '@shikijs/magic-move/types';
-import { rect } from '../client/shared/zoom.ts';
+import { rect, zoomOf } from '../client/shared/zoom.ts';
 import type { StepTokens } from './steps.ts';
 
 const S = 'scb-steps';
@@ -292,6 +292,7 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
       easing,
       containerStyle: false,
       animateContainer: false,
+      globalScale: zoomOf(move),
     });
     renderer.render(info(from, old.lines, changedFrom, 'f'));
     renderer.render(info(to, now.lines, changedTo, 't'));

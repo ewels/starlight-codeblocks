@@ -1,7 +1,7 @@
 import { dismiss, hoverPopovers } from './shared/hover.ts';
 import { anchored, below, EDGE, follow } from './shared/position.ts';
 import { unhide } from './shared/scroll.ts';
-import { rect, viewport } from './shared/zoom.ts';
+import { rect, viewport, zoomOf } from './shared/zoom.ts';
 
 const END = 'scb-annotation-end';
 const WAIT = 'scb-annotation-wait';
@@ -31,12 +31,15 @@ function coversText(line: Element, box: DOMRect) {
 function fitsBeside(popover: HTMLElement, pre: HTMLElement) {
   const box = popover.getBoundingClientRect();
   const block = pre.getBoundingClientRect();
-  const blockRight = block.left + pre.clientLeft + pre.clientWidth;
+  // Rects count in window px; client sizes and `EDGE` in the element's own px, which the zoom enlarges.
+  const zoom = zoomOf(pre);
+  const blockRight = block.left + (pre.clientLeft + pre.clientWidth) * zoom;
+  const edge = EDGE * zoom;
   if (
     box.left < block.left ||
-    box.right > Math.min(blockRight, innerWidth - EDGE) ||
-    box.top < Math.max(block.top, EDGE) ||
-    box.bottom > Math.min(block.bottom, innerHeight - EDGE)
+    box.right > Math.min(blockRight, innerWidth - edge) ||
+    box.top < Math.max(block.top, edge) ||
+    box.bottom > Math.min(block.bottom, innerHeight - edge)
   ) {
     return false;
   }

@@ -198,6 +198,21 @@ test('the note opens out of its marker when only the empty space of a longer lin
   await expect(note).toHaveClass(/scb-annotation-end/);
 });
 
+test('on a zoomed page, the note still opens out of its marker with room after the line', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'A phone has no room beside the line.');
+  // The layout of a 1280px window at zoom 1, so that the box has the same room.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = '1.5';
+  });
+  const { note, box, pre } = await open(example(page), 1);
+  await expect(note).toHaveClass(/scb-annotation-end/);
+  expect(box.x + box.width).toBeLessThanOrEqual(pre.x + pre.width);
+});
+
 test('with the keyboard, several notes can stay open, the badge shows focus, and Escape closes them', async ({
   page,
 }) => {
