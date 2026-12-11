@@ -2,13 +2,10 @@
 
 ## 1.5.1
 
-- Code walkthrough, scrollycoding: lines slide between steps with their line numbers, highlights and other decorations, words move only within their line, and the block height animates ([#50](https://github.com/ewels/starlight-codeblocks/pull/50))
-- Side annotations and scrollycoding: notes and steps show as cards or bars, and `layout="frame"` puts them inside the block ([#54](https://github.com/ewels/starlight-codeblocks/pull/54))
-- Scrollycoding: `<Step title icon>` adds a heading, and `gap` sets the space between the steps ([#54](https://github.com/ewels/starlight-codeblocks/pull/54))
-- File icons: icons with gradients, such as Python's, show in copies of a block ([#54](https://github.com/ewels/starlight-codeblocks/pull/54))
-- Side annotations and scrollycoding: site options for the code side, the look of the notes or steps, the layout and the gap ([#55](https://github.com/ewels/starlight-codeblocks/pull/55))
-- Scrollycoding: a click, Enter or keyboard focus on a step makes it active, also a step that cannot scroll to the block ([#51](https://github.com/ewels/starlight-codeblocks/pull/51))
-- Title bar: the text in buttons is centred on its capitals ([#52](https://github.com/ewels/starlight-codeblocks/pull/52))
+- Side annotations, scrollycoding: cards, bars and a frame layout ([#54](https://github.com/ewels/starlight-codeblocks/pull/54)), with site options ([#55](https://github.com/ewels/starlight-codeblocks/pull/55))
+- Code walkthrough, scrollycoding: lines and their decorations slide between steps ([#50](https://github.com/ewels/starlight-codeblocks/pull/50))
+- Scrollycoding: a click, Enter or focus makes a step active ([#51](https://github.com/ewels/starlight-codeblocks/pull/51))
+- Title bar: button text is centred on its capitals ([#52](https://github.com/ewels/starlight-codeblocks/pull/52))
 
 ## 1.5.0
 
