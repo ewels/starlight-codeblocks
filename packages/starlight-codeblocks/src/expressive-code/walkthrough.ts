@@ -105,11 +105,17 @@ export function pluginWalkthrough(): CodeblocksPlugin {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.${S}-animating { position: relative; }
+/* The text only: \`.code\` draws the gutter border. */
+.${S}-morph > .code { color: transparent; }
+.${S}-morph > .code * { visibility: hidden; }
+.${S}-ghosts { position: absolute; pointer-events: none; }
+.${S}-ghosts > * { position: absolute; inset-inline: 0; margin: 0; }
 .${S}-anim {
-  flex: 1 0 100%;
-  box-sizing: border-box;
-  padding: ${cssVar('codePaddingBlock')} ${cssVar('codePaddingInline')};
-  padding-inline-start: calc(${cssVar('codePaddingInline')} + var(--scb-gutter, 0px));
+  position: absolute;
+  bottom: 0;
+  overflow-y: clip;
+  pointer-events: none;
   color: ${cssVar('codeForeground')};
   font-family: ${cssVar('codeFontFamily')};
   font-size: ${cssVar('codeFontSize')};
@@ -148,19 +154,12 @@ export function pluginWalkthrough(): CodeblocksPlugin {
 .${S}-nav-icon { font-size: 1rem; line-height: 1; }
 /* magic-move sets a unitless \`--smm-stagger: 0\` on its container, which makes its phase delays invalid. */
 .${S}-move > * { --smm-stagger: 0ms; }
-.${S}-anim { position: relative; }
-.${S}-anim > .${S}-new {
-  position: absolute;
-  inset-inline: 0;
-  top: calc(${cssVar('codePaddingBlock')} + var(--scb-steps-line) * 1lh);
-  height: 1lh;
-  pointer-events: none;
-}
 .${S}-new { animation: scb-steps-new ${cssVar('codeblocksWalkthrough.newLineDuration')} ease-out backwards; }
+/* An inset shadow paints over the line's own background, such as a highlight, which then shows when the tint fades. */
 @keyframes scb-steps-new {
-  from { background-color: ${cssVar('codeblocksWalkthrough.newLineBackground')}; }
-  55% { background-color: color-mix(in srgb, ${cssVar('codeblocksWalkthrough.newLineBackground')} 47%, transparent); }
-  to { background-color: transparent; }
+  from { box-shadow: inset 0 0 0 100vmax ${cssVar('codeblocksWalkthrough.newLineBackground')}; }
+  55% { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, ${cssVar('codeblocksWalkthrough.newLineBackground')} 47%, transparent); }
+  to { box-shadow: inset 0 0 0 100vmax transparent; }
 }
 @container (max-width: 480px) {
   .${S}-line { width: 10px; }

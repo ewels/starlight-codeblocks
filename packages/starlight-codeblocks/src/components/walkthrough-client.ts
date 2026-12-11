@@ -1,6 +1,6 @@
 import { scrollTo } from '../client/shared/scroll.ts';
 import { swapInto } from '../client/shared/swap.ts';
-import { animate } from './animate.ts';
+import { animate, snapshot } from './animate.ts';
 import type { StepTokens } from './steps.ts';
 
 const S = 'scb-steps';
@@ -26,12 +26,13 @@ function setup(root: HTMLElement) {
     stop();
     const from = current;
     current = k;
+    const old = motion && !reduce.matches && steps[from] && steps[k] ? snapshot(groups[from]) : undefined;
     groups[from].classList.remove(`${S}-current`);
     groups[k].classList.add(`${S}-current`);
     const dot = groups[k].querySelector<HTMLElement>(`[data-scb-steps-go="${k}"]`);
     if (live) live.textContent = dot?.getAttribute('aria-label') ?? '';
     if (control) focus(groups[k], control, k);
-    if (motion && !reduce.matches && steps[from] && steps[k]) stop = animate(groups[k], steps[from], steps[k]);
+    if (old) stop = animate(groups[k], steps[from], steps[k], old);
   };
 
   root.addEventListener('click', (event) => {
@@ -43,7 +44,7 @@ function setup(root: HTMLElement) {
     if (step) go(current + step, 'dot');
   });
   const stepOf = (el: Element) => groups.findIndex((group) => group.contains(el));
-  // No animation: it hides the real code, so the permalinks script could not scroll to the line.
+  // No animation: the permalinks script would scroll to a line that is still moving.
   root.addEventListener('beforematch', (event) => go(stepOf(event.target as Element), undefined, false), true);
   // A line permalink can target a step before this script is ready, and could not scroll to it then.
   const target = root.querySelector('.scb-permalink-target');

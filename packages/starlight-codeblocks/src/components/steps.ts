@@ -1,6 +1,7 @@
 import { addClassName, type Element, getClassNames, h, select, toHtml } from '@expressive-code/core/hast';
 import { syncTokenKeys, toKeyedTokens } from '@shikijs/magic-move/core';
 import type { KeyedTokensInfo } from '@shikijs/magic-move/types';
+import { type Diff, diff, diffCharsToLines, diffLinesToChars } from 'diff-match-patch-es';
 import { fromHtml } from 'hast-util-from-html';
 import { markDecorations, nameFigure } from '../expressive-code/core.ts';
 import { removeAutoExpandable } from '../expressive-code/expandable.ts';
@@ -10,8 +11,8 @@ import { readTokens } from './tokens.ts';
 
 const S = 'scb-steps';
 
-/** A step for the browser: each token is `[key, content, style]`. */
-export type StepTokens = [number, string, string][];
+/** A step for the browser: each token is `[key, content, style, class?]`. */
+export type StepTokens = ([number, string, string] | [number, string, string, string])[];
 
 function navButton(go: 'prev' | 'next', disabled: boolean, say: Say) {
   const text = say(go === 'prev' ? 'walkthrough.previous' : 'walkthrough.next');
@@ -31,6 +32,43 @@ function controlsRow(current: number, total: number, say: Say) {
   ]);
 }
 
+const splitLines = (text: string) => text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+
+/**
+ * Diffs whole lines, so that tokens move only with their line. A run of changed lines diffs its characters line by
+ * line when it keeps its number of lines, else it fades out and the new lines fade in. A character diff of the
+ * whole code matches words across lines, such as `app.` of `app.listen()` to the start of an inserted line.
+ */
+function lineFirst(delta: Diff[]): Diff[] {
+  const text = (skip: number) => delta.flatMap(([op, t]) => (op === skip ? [] : [t])).join('');
+  const { chars1, chars2, lineArray } = diffLinesToChars(text(1), text(-1));
+  const lines = diff(chars1, chars2, undefined, false);
+  diffCharsToLines(lines, lineArray);
+  const out: Diff[] = [];
+  let removed = '';
+  let added = '';
+  const flush = () => {
+    const [from, to] = [splitLines(removed), splitLines(added)];
+    if (from.length && from.length === to.length)
+      out.push(...from.flatMap((line, i) => diff(line, to[i], undefined, false)));
+    else {
+      if (removed) out.push([-1, removed]);
+      if (added) out.push([1, added]);
+    }
+    removed = added = '';
+  };
+  for (const [op, t] of lines) {
+    if (op === -1) removed += t;
+    else if (op === 1) added += t;
+    else {
+      flush();
+      out.push([op, t]);
+    }
+  }
+  flush();
+  return out;
+}
+
 /**
  * The tokens of each block, keyed so that a token in two neighbouring blocks has the same key, as JSON for
  * a `<script type="application/json">`.
@@ -42,11 +80,13 @@ export function stepsData(blocks: Element[]): string {
     const { code, lines } = readTokens(block);
     // The salt stops a step whose code repeats an earlier step's from reusing keys that tokens carried forward.
     let info = toKeyedTokens(code, lines as never, String(index));
-    if (previous) info = syncTokenKeys(previous, info).to;
+    // Without `enhanceMatching`, which would match a word to the same word on any other line.
+    if (previous) info = syncTokenKeys(previous, info, { diffCleanup: lineFirst, enhanceMatching: false }).to;
     previous = info;
     return info.tokens.map((t): StepTokens[number] => {
       if (!keys.has(t.key)) keys.set(t.key, keys.size);
-      return [keys.get(t.key) as number, t.content, typeof t.htmlStyle === 'string' ? t.htmlStyle : ''];
+      const token = [keys.get(t.key) as number, t.content, typeof t.htmlStyle === 'string' ? t.htmlStyle : ''] as const;
+      return t.htmlClass ? [...token, t.htmlClass] : [...token];
     });
   });
   return JSON.stringify(steps).replaceAll('<', '\\u003c');

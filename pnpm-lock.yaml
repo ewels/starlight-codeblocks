@@ -26,6 +26,9 @@ importers:
       '@expressive-code/plugin-collapsible-sections':
         specifier: 0.44.2
         version: 0.44.2
+      '@expressive-code/plugin-line-numbers':
+        specifier: 0.44.2
+        version: 0.44.2
       '@iconify-json/catppuccin':
         specifier: 1.2.17
         version: 1.2.17
@@ -118,6 +121,9 @@ importers:
       '@shikijs/magic-move':
         specifier: ^4.5.0
         version: 4.5.0(shiki@4.5.0)
+      diff-match-patch-es:
+        specifier: ^2.0.1
+        version: 2.0.1
       expressive-code:
         specifier: ^0.44.2
         version: 0.44.2

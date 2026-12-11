@@ -113,6 +113,7 @@
     "@expressive-code/plugin-frames": "^0.44.2",
     "@iconify-json/vscode-icons": "^1.2.84",
     "@shikijs/magic-move": "^4.5.0",
+    "diff-match-patch-es": "^2.0.1",
     "expressive-code": "^0.44.2",
     "hast-util-from-html": "^2.0.3",
     "lz-string": "^1.5.0",
