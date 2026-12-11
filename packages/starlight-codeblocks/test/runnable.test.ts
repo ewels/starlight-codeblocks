@@ -64,6 +64,22 @@ test('runnable adds a Run code button under the block, after an empty live outpu
   expect(bad.warnings).toHaveLength(2);
 });
 
+test('the deprecated againLabel option warns once and changes nothing, also from ec.config.mjs', async () => {
+  const warnings: string[] = [];
+  const ec = new ExpressiveCode({
+    plugins: [pluginCore(), pluginRunnable({ ...js.runnable, againLabel: 'Once more' })],
+    logger: { warn: (message) => warnings.push(message) },
+  });
+  for (const code of ['x', 'y']) {
+    const { renderedGroupAst } = await ec.render({ code, language: 'js', meta: 'runnable' });
+    expect(toHtml(renderedGroupAst)).not.toContain('Once more');
+  }
+  expect(warnings).toEqual([
+    'The `runnable.againLabel` option does nothing: after a run, the button hides the output.',
+  ]);
+  expect(() => resolveOptions({ runnable: { againLabel: 3 as never } })).not.toThrow();
+});
+
 test('runnable.button puts the button in the title bar, under the block, or both', async () => {
   const titleButton =
     '<span class="scb-tools"><button type="button" class="scb-run scb-btn scb-no-print scb-needs-js" data-scb-texts="{&#x22;run&#x22;:&#x22;Run code&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Run code</button></span>';
