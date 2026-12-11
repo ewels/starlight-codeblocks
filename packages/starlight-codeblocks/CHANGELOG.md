@@ -3,7 +3,7 @@
 ## 1.5.1
 
 - Side annotations, scrollycoding: cards, bars and a frame layout ([#54](https://github.com/ewels/starlight-codeblocks/pull/54)), with site options ([#55](https://github.com/ewels/starlight-codeblocks/pull/55))
-- Code walkthrough, scrollycoding: lines and their decorations slide between steps ([#50](https://github.com/ewels/starlight-codeblocks/pull/50))
+- Code walkthrough, scrollycoding: fix the animation between steps ([#50](https://github.com/ewels/starlight-codeblocks/pull/50))
 - Scrollycoding: a click, Enter or focus makes a step active ([#51](https://github.com/ewels/starlight-codeblocks/pull/51))
 - Title bar: button text is centred on its capitals ([#52](https://github.com/ewels/starlight-codeblocks/pull/52))
 
