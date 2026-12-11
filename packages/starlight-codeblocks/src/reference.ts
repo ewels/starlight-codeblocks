@@ -380,6 +380,13 @@ export const attributesReference: AttributeDoc[] = [
     page: 'features/run-code',
   },
   {
+    name: 'runnable.buttonStyle',
+    syntax: ['runnable.buttonStyle="pill"', 'runnable.buttonStyle="link"'],
+    description:
+      'Shows the button under the block as a pill in the middle, or as a link at the start. It overrides the `runnable.buttonStyle` option for the block.',
+    page: 'features/run-code',
+  },
+  {
     name: 'runnable.output',
     syntax: ['runnable.output="<text>"'],
     description:
@@ -845,6 +852,11 @@ export const styleSettingsReference: Record<string, StyleGroupDoc> = {
       buttonBorder: {
         description: 'The border of the button under the block. Needs 3:1 contrast on the code background.',
         derived: '`codeForeground` mixed 50% towards the code background, with 3:1 contrast on it.',
+      },
+      linkForeground: {
+        description:
+          "The text and arrow of the button under the block with `buttonStyle: 'link'`. Needs 4.5:1 contrast on the code background.",
+        derived: '`codeblocks.accent`, with 4.5:1 contrast on the code background.',
       },
       ansiForeground: {
         description:

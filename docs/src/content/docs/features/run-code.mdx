@@ -32,6 +32,7 @@ Click **Run code**. The first time, the browser downloads Python (Pyodide, a bui
 | `runnable.packages="<name> <name>"` | Code block fence line |
 | `runnable.args="<arguments>"` | Code block fence line |
 | `runnable.button="below"`, `runnable.button="title"`, `runnable.button="both"` | Code block fence line |
+| `runnable.buttonStyle="pill"`, `runnable.buttonStyle="link"` | Code block fence line |
 | `[!run]`, `[!run lang=<language>]`, `[!run end]` | Comment in the code, on its own line |
 | `[!output]`, `[!output stdout]`, `[!output stderr]`, `[!output end]`, with `lang=<language>` after the stream | Comment in the code, on its own line |
 | `[!wait <ms>]` | Comment at the end of a line of output |
@@ -401,10 +402,22 @@ print(sorted(["chr2", "chr10", "chr1"], key=lambda c: int(c[3:])))
 
 <Example code={title} layout="tabs" hiddenAttributes="apiLinks=false" />
 
+### A link under the block
+
+`runnable.buttonStyle="link"` shows the button under the block as a link at the start, with an arrow. The arrow points up while the output shows:
+
+export const link = `
+\`\`\`py runnable runnable.buttonStyle="link"
+print(sorted(["chr2", "chr10", "chr1"], key=lambda c: int(c[3:])))
+\`\`\`
+`;
+
+<Example code={link} layout="tabs" hiddenAttributes="apiLinks=false" />
+
 ## Behaviour
 
 - Running code:
-  - The button is under the block, in the style of the [code walkthrough](/starlight-codeblocks/features/code-walkthrough/) buttons. The `button` option moves it to the title bar, or shows it in both places.
+  - The button is under the block, in the style of the [code walkthrough](/starlight-codeblocks/features/code-walkthrough/) buttons. The `button` option moves it to the title bar, or shows it in both places. With `buttonStyle: 'link'`, the button under the block is a link at the start, in the accent colour of the code theme. Its arrow points to the end of the line, and up while the output shows.
   - The runtime loads only when a reader clicks **Run code** for the first time. A page with runnable blocks loads a small script, and no runtime.
   - After a run, the button reads **Hide output**. A click closes the output panel, and the button reads **Run code** again. The next click runs the code again. The `label` option changes the text of **Run code**, for example for a site in another language.
   - The code that runs is the copied text of the block, or the lines after `[!run]`. Directives are removed, and hidden lines are kept. The values that readers type into [fill-in placeholders](/starlight-codeblocks/features/fill-in-placeholders/) are part of it too. For a Python session with `>>>` prompts, only the commands run, as **Copy commands** copies them. They run as in the Python REPL, so the output shows the value of each expression.
@@ -448,6 +461,14 @@ codeblocks({
 ```
 
 The guide to [adding a runtime](/starlight-codeblocks/extend/add-a-runtime/) shows how to write one.
+
+To show the button under each block as a link at the start, in place of a pill in the middle:
+
+```js title="astro.config.mjs"
+codeblocks({
+  runnable: { buttonStyle: 'link' },
+});
+```
 
 <LinkCard title="Configuration" description="Learn how to set options for the whole site, or for a single code block." href="/starlight-codeblocks/configuration/" />
 

@@ -25,6 +25,7 @@ test('turns every feature on with defaults, in new objects on each call', () => 
     label: undefined,
     againLabel: undefined,
     button: 'below',
+    buttonStyle: 'pill',
     outputDelay: 200,
     outputLabel: false,
   });
@@ -83,6 +84,7 @@ test('rejects options that are not valid, with an OptionsError that names the op
     [{ runnable: { timeout: 2 ** 31 } }, '`runnable.timeout`'],
     [{ runnable: { label: ' ' } }, '`runnable.label`'],
     [{ runnable: { button: 'top' } }, '`runnable.button`'],
+    [{ runnable: { buttonStyle: 'ghost' } }, '`runnable.buttonStyle`'],
     [{ runnable: { outputDelay: -1 } }, '`runnable.outputDelay`'],
     [{ runnable: { outputLabel: 'yes' } }, '`runnable.outputLabel`'],
     [{ apiLinks: { adapters: [{ name: 'x', languages: ['js'] }] } }, '`apiLinks.adapters`'],

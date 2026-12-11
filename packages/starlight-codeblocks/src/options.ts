@@ -148,6 +148,7 @@ export interface CodeblocksOptions {
         /** @deprecated Does nothing: after a run, the button hides the output. */
         againLabel?: string;
         button?: 'below' | 'title' | 'both';
+        buttonStyle?: 'pill' | 'link';
         outputDelay?: number;
         outputLabel?: boolean;
       };
@@ -782,6 +783,13 @@ export const optionsReference: Record<FeatureName, Feature> = {
         description:
           'Where the button goes: under the block, in the title bar, or both. A code block can set its own on its fence line.',
         valid: oneOf('below', 'title', 'both'),
+      },
+      buttonStyle: {
+        type: "'pill' | 'link'",
+        default: 'pill',
+        description:
+          'How the button under the block looks: a pill in the middle, or a link at the start, with an arrow that points up when the output shows.',
+        valid: oneOf('pill', 'link'),
       },
       outputDelay: {
         type: 'number',
