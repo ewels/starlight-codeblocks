@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
+- Code walkthrough, scrollycoding: lines slide between steps with their line numbers, highlights and other decorations, words move only within their line, and the block height animates ([#50](https://github.com/ewels/starlight-codeblocks/pull/50))
 - Scrollycoding: a click, Enter or keyboard focus on a step makes it active, also a step that cannot scroll to the block ([#51](https://github.com/ewels/starlight-codeblocks/pull/51))
+- Title bar: the text in buttons is centred on its capitals ([#52](https://github.com/ewels/starlight-codeblocks/pull/52))
 
 ## 1.5.0
 
