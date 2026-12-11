@@ -311,11 +311,13 @@ export function pluginRunnable({
   runtimes,
   timeout = 10000,
   label,
+  againLabel,
   button = 'below',
   buttonStyle = 'pill',
   outputDelay = 200,
   outputLabel = false,
 }: RunnableSettings = {}): CodeblocksPlugin {
+  let warned = againLabel === undefined;
   return {
     name: 'starlight-codeblocks:runnable',
     styleSettings,
@@ -434,6 +436,12 @@ export function pluginRunnable({
     },
     hooks: {
       preprocessCode(context) {
+        if (!warned) {
+          warned = true;
+          context.config.logger.warn(
+            'The `runnable.againLabel` option does nothing: after a run, the button hides the output.',
+          );
+        }
         const { codeBlock } = context;
         const runMarks = getDirectives(codeBlock, 'run');
         const marks = getDirectives(codeBlock, 'output');

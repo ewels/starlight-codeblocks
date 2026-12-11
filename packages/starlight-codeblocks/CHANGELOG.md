@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Run code: after a run, the button reads **Hide output** and closes the output panel. `runnable.againLabel` is deprecated and does nothing
+- Run code: after a run, the button reads **Hide output** and closes the output panel. `runnable.againLabel` is deprecated and does nothing, with a build warning. The UI text key `runnable.again` is now `runnable.hide`: a site that sets `starlightCodeblocks.runnable.again` in `src/content/i18n/` must rename it
 - Run code: `runnable.buttonStyle: 'link'` shows the button under the block as a link at the start
 
 ## 1.5.1

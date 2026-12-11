@@ -45,7 +45,8 @@ test('Run loads no runtime until selected, then shows stdout and stderr, and doe
   await expect(stdout).toHaveText('Total: 14');
   await expect(stderr).toHaveText('Error: Sizes of 1 are deprecated.');
   await expect(button).toHaveText('Hide output');
-  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  // The name says what a click does; aria-expanded would read "collapsed" on a button that runs code.
+  await expect(button).not.toHaveAttribute('aria-expanded');
   await expect(button).not.toHaveAttribute('aria-disabled');
   expect(await css(stdout, 'color')).not.toBe(await css(stderr, 'color'));
   // Errors carry a bar as well as a colour.
@@ -58,7 +59,7 @@ test('Run loads no runtime until selected, then shows stdout and stderr, and doe
   await button.click();
   await expect(panel).toBeEmpty();
   await expect(button).toHaveText('Run code');
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).not.toHaveAttribute('aria-expanded');
   await button.click();
   await expect(stdout).toHaveText('changed');
 
@@ -249,6 +250,9 @@ test('an output-only block has the button in its code area, which fades out on c
   await expect(block.locator('pre')).toBeHidden();
   await expect(block.locator('.scb-run-output')).toBeFocused();
   await expect(block.locator('.scb-run-stdout')).toHaveText(/Hello world!$/, { timeout: 5_000 });
+  // The output stays: the hidden start button keeps its name.
+  await expect(block.locator('[data-scb-run-shown]')).toHaveCount(1);
+  await expect(start).toHaveText('Run code');
 });
 
 test('without JavaScript, the Run button is hidden', async ({ browser }) => {
