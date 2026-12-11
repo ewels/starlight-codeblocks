@@ -87,7 +87,14 @@ export interface CodeblocksOptions {
   notation?: false | { comments?: Record<string, string[]> };
   callouts?: false;
   squiggles?: false;
-  annotations?: false | { style?: 'filled' | 'outline' };
+  annotations?:
+    | false
+    | {
+        style?: 'filled' | 'outline';
+        codeSide?: 'left' | 'right';
+        notes?: 'bar' | 'card';
+        layout?: 'beside' | 'frame';
+      };
   footnotes?: false | { sticky?: boolean; style?: 'filled' | 'outline' };
   hiddenLines?: false;
   skippedCode?: false | { commentAliases?: Record<string, string[]>; bareAliases?: Record<string, string[]> };
@@ -128,7 +135,9 @@ export interface CodeblocksOptions {
   placeholders?: false | { storage?: 'local' | 'session' | 'none' };
   codeTabs?: false | { control?: 'tabs' | 'menu' };
   walkthrough?: false | { start?: 1 | 'last' };
-  scrollycoding?: false;
+  scrollycoding?:
+    | false
+    | { codeSide?: 'left' | 'right'; steps?: 'card' | 'bar'; layout?: 'beside' | 'frame'; gap?: string };
   inlineHighlighting?: false | { defaultLanguage?: string | false };
   runnable?:
     | false
@@ -190,6 +199,8 @@ interface Field {
   /** Shown in the docs when the default value does not print well. */
   defaultText?: string;
   description: string;
+  /** The docs page of the field, when it is not the page of its feature. */
+  page?: string;
   valid(value: unknown): boolean;
 }
 
@@ -217,6 +228,8 @@ const oneOf =
   (...values: string[]) =>
   (value: unknown) =>
     values.includes(value as string);
+/** A length such as `2rem`, `12px`, `5%` or `0`. */
+export const isCssLength = (value: unknown) => isString(value) && /^(0|\d*\.?\d+([a-z]+|%))$/i.test(value as string);
 const isDelimiters = (value: unknown) =>
   isObject(value) &&
   Object.entries(value).every(
@@ -314,6 +327,30 @@ export const optionsReference: Record<FeatureName, Feature> = {
     page: 'features/annotations',
     fields: {
       style: noteStyleField('markers', 'filled', ' Side annotations use it too.'),
+      codeSide: {
+        type: "'left' | 'right'",
+        default: 'left',
+        page: 'features/side-annotations',
+        description:
+          'The column of the code in side annotations. A code block can set its own with `codeSide` on its fence line.',
+        valid: oneOf('left', 'right'),
+      },
+      notes: {
+        type: "'bar' | 'card'",
+        default: 'bar',
+        page: 'features/side-annotations',
+        description:
+          "Side annotation notes with a bar at their start, or as cards like scrollycoding's steps. A code block can set its own with `notes` on its fence line.",
+        valid: oneOf('bar', 'card'),
+      },
+      layout: {
+        type: "'beside' | 'frame'",
+        default: 'beside',
+        page: 'features/side-annotations',
+        description:
+          'Side annotation notes beside the block, or in a column inside its frame. A code block can set its own with `layout` on its fence line.',
+        valid: oneOf('beside', 'frame'),
+      },
     },
   },
   footnotes: {
@@ -659,6 +696,35 @@ export const optionsReference: Record<FeatureName, Feature> = {
   scrollycoding: {
     description: 'Changes the focus of a sticky block as the prose steps scroll past.',
     page: 'features/scrollycoding',
+    fields: {
+      codeSide: {
+        type: "'left' | 'right'",
+        default: 'right',
+        description: 'The column of the code. A `<Scrollycoding>` can set its own with `codeSide`.',
+        valid: oneOf('left', 'right'),
+      },
+      steps: {
+        type: "'card' | 'bar'",
+        default: 'card',
+        description:
+          'Steps as cards, or with a bar at their start like side annotation notes. A `<Scrollycoding>` can set its own with `steps`.',
+        valid: oneOf('card', 'bar'),
+      },
+      layout: {
+        type: "'beside' | 'frame'",
+        default: 'beside',
+        description:
+          'Steps beside the block, or inside its frame, which is then as tall as the steps. A `<Scrollycoding>` can set its own with `layout`.',
+        valid: oneOf('beside', 'frame'),
+      },
+      gap: {
+        type: 'string',
+        default: undefined,
+        defaultText: "`'0.75rem'`, or `'0.625rem'` with bars",
+        description: 'The space between the steps, as a CSS length. A `<Scrollycoding>` can set its own with `gap`.',
+        valid: isCssLength,
+      },
+    },
   },
   inlineHighlighting: {
     description: 'Adds syntax colours to inline code with a `{:lang}` suffix.',

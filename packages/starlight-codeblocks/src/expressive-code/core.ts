@@ -127,7 +127,7 @@ export function insertBefore(root: Parents, target: Element, ...nodes: ElementCo
   );
 }
 
-type Context = Pick<ExpressiveCodeHookContextBase, 'codeBlock' | 'config'>;
+export type Context = Pick<ExpressiveCodeHookContextBase, 'codeBlock' | 'config'>;
 
 export const lineData = new AttachedPluginData<{ lines?: readonly ExpressiveCodeLine[] }>(() => ({}));
 

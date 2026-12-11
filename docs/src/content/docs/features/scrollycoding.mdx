@@ -1,20 +1,32 @@
 ---
 title: Scrollycoding
-description: Explain a code block in prose steps that scroll past it, while the block stays in view and focuses the lines of each step.
+description: Prose steps beside a code block that stays in view, focuses the lines of each step and animates to each new version of the code.
 ---
 
 import { LinkButton, LinkCard } from '@astrojs/starlight/components';
 import { Scrollycoding, Step } from 'starlight-codeblocks/components';
 import Example from '../../../components/Example.astro';
+import Options from '../../../components/Options.astro';
 
-A walkthrough of a file often puts the whole block first, then explains it in paragraphs below. Readers scroll back up to find each line that a paragraph names. Scrollycoding keeps the block next to the prose. As each step scrolls past the middle of the block, the block focuses the lines of that step.
+Tutorials often explain a file one piece at a time, and repeat the whole block every time the code changes. Scrollycoding keeps one block in view next to your explanation. Readers scroll or click through the steps, and the block focuses the lines that the step talks about. When a step changes the code, the block animates to the new version, so readers can watch each change happen.
 
 :::tip[Good for:]
-A tutorial that explains a block in paragraphs, one step at a time. To show versions of a file with only a short label for each step, use a [code walkthrough](/starlight-codeblocks/features/code-walkthrough/). For a short note on each of many lines, all visible at once, use [side annotations](/starlight-codeblocks/features/side-annotations/).
+A tutorial that builds or explains a file in paragraphs, one step at a time. To show versions of a file with only a short label for each step, use a [code walkthrough](/starlight-codeblocks/features/code-walkthrough/). For a short note on each of many lines, all visible at once, use [side annotations](/starlight-codeblocks/features/side-annotations/).
 :::
 
 export const basic = `
 <Scrollycoding>
+
+\`\`\`js title="server.js"
+import express from 'express';
+
+const app = express();
+app.listen(3000);
+\`\`\`
+
+<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
+<Step focus="3">Create the app object that holds routes and middleware.</Step>
+<Step focus="4">Start listening on port 3000.</Step>
 
 \`\`\`js title="server.js"
 import express from 'express';
@@ -29,11 +41,8 @@ app.get('/health', (req, res) => {
 app.listen(3000);
 \`\`\`
 
-<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
-<Step focus="3">Create the app object that holds routes and middleware.</Step>
 <Step focus="4">Parse JSON request bodies before any route sees them.</Step>
 <Step focus="6-8">Answer health checks with a small JSON payload.</Step>
-<Step focus="10">Start listening on port 3000.</Step>
 
 </Scrollycoding>
 `;
@@ -41,6 +50,17 @@ app.listen(3000);
 <Example code={basic}>
 
 <Scrollycoding>
+
+```js title="server.js"
+import express from 'express';
+
+const app = express();
+app.listen(3000);
+```
+
+<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
+<Step focus="3">Create the app object that holds routes and middleware.</Step>
+<Step focus="4">Start listening on port 3000.</Step>
 
 ```js title="server.js"
 import express from 'express';
@@ -55,17 +75,14 @@ app.get('/health', (req, res) => {
 app.listen(3000);
 ```
 
-<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
-<Step focus="3">Create the app object that holds routes and middleware.</Step>
 <Step focus="4">Parse JSON request bodies before any route sees them.</Step>
 <Step focus="6-8">Answer health checks with a small JSON payload.</Step>
-<Step focus="10">Start listening on port 3000.</Step>
 
 </Scrollycoding>
 
 </Example>
 
-Scroll down the page. The block stays below the site header, and each step that reaches the middle of the block changes the focus. On a narrow screen, each step has its own copy of the block, focused for that step.
+Scroll down the page. The block stays below the site header, and each step that reaches the middle of the block changes the focus. At the fourth step, the code changes to its second version. The lines that stay move to their new place, and the new lines fade in. On a narrow screen, each step has its own copy of the block, in the version of that step.
 
 ## Syntax
 
@@ -75,8 +92,13 @@ Scroll down the page. The block stays below the site header, and each step that 
 | `<Step>` ... `</Step>` | After the code block, one for each step |
 | `focus="<range>"` | On `<Step>` |
 | `mark="<range>"` | On `<Step>` |
+| `title="<text>"` | On `<Step>` |
+| `icon="<name>"` | On `<Step>`, with `title` |
 | A code block between two steps | After a `<Step>` |
-| `codeSide="left"` | On `<Scrollycoding>` |
+| `codeSide="left"`, `codeSide="right"` | On `<Scrollycoding>` |
+| `gap="<length>"` | On `<Scrollycoding>` |
+| `layout="beside"`, `layout="frame"` | On `<Scrollycoding>` |
+| `steps="card"`, `steps="bar"` | On `<Scrollycoding>` |
 
 Import both components at the top of the MDX file:
 
@@ -86,7 +108,7 @@ import { Scrollycoding, Step } from 'starlight-codeblocks/components';
 
 Put one code block first, then the steps. Leave an empty line after `<Scrollycoding>` and before `</Scrollycoding>`. `focus` and `mark` take a [range](/starlight-codeblocks/comment-notation/#line-numbers) without braces, such as `4` or `1, 6-8`. A step can contain any Markdown, such as links, inline code or several paragraphs. Text outside the steps fails the build: put it in a step, or before or after `<Scrollycoding>`.
 
-To change the code during the walkthrough, put a new version of the code block between two steps. The steps after it show the new version, and their `focus` and `mark` ranges count its lines. See [Change the code between steps](#change-the-code-between-steps).
+To change the code, put a new version of the code block between two steps. The steps after it show the new version, and their `focus` and `mark` ranges count its lines.
 
 ## Examples
 
@@ -121,62 +143,6 @@ def total(items, discount=0):
 
 <Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
 <Step focus="1-3" mark="3">The last line applies the discount to the sum.</Step>
-
-</Scrollycoding>
-
-</Example>
-
-### Change the code between steps
-
-A code block between two steps is a new version of the code. Here, the third step adds a line, and the block animates to the new version when that step becomes active:
-
-export const versions = `
-<Scrollycoding>
-
-\`\`\`js title="server.js"
-const app = express();
-
-app.listen(3000);
-\`\`\`
-
-<Step focus="1">Create the app object that holds routes and middleware.</Step>
-<Step focus="3">Start listening on port 3000.</Step>
-
-\`\`\`js title="server.js"
-const app = express();
-app.use(express.json());
-
-app.listen(3000);
-\`\`\`
-
-<Step focus="2">Parse JSON request bodies before any route sees them.</Step>
-<Step focus="4">The server still listens on port 3000.</Step>
-
-</Scrollycoding>
-`;
-
-<Example code={versions} layout="tabs">
-
-<Scrollycoding>
-
-```js title="server.js"
-const app = express();
-
-app.listen(3000);
-```
-
-<Step focus="1">Create the app object that holds routes and middleware.</Step>
-<Step focus="3">Start listening on port 3000.</Step>
-
-```js title="server.js"
-const app = express();
-app.use(express.json());
-
-app.listen(3000);
-```
-
-<Step focus="2">Parse JSON request bodies before any route sees them.</Step>
-<Step focus="4">The server still listens on port 3000.</Step>
 
 </Scrollycoding>
 
@@ -220,32 +186,221 @@ def total(items, discount=0):
 
 </Example>
 
+### Steps inside the block
+
+`layout="frame"` puts the steps inside the block. The frame of the block is as tall as the steps, and the code stays in view inside it.
+
+export const insideFrame = `
+<Scrollycoding layout="frame">
+
+\`\`\`js title="server.js"
+import express from 'express';
+
+const app = express();
+app.listen(3000);
+\`\`\`
+
+<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
+<Step focus="3">Create the app object that holds routes and middleware.</Step>
+<Step focus="4">Start listening on port 3000.</Step>
+
+\`\`\`js title="server.js"
+import express from 'express';
+
+const app = express();
+app.use(express.json());
+
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
+app.listen(3000);
+\`\`\`
+
+<Step focus="4">Parse JSON request bodies before any route sees them.</Step>
+<Step focus="6-8">Answer health checks with a small JSON payload.</Step>
+
+</Scrollycoding>
+`;
+
+<Example code={insideFrame} layout="tabs">
+
+<Scrollycoding layout="frame">
+
+```js title="server.js"
+import express from 'express';
+
+const app = express();
+app.listen(3000);
+```
+
+<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
+<Step focus="3">Create the app object that holds routes and middleware.</Step>
+<Step focus="4">Start listening on port 3000.</Step>
+
+```js title="server.js"
+import express from 'express';
+
+const app = express();
+app.use(express.json());
+
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
+app.listen(3000);
+```
+
+<Step focus="4">Parse JSON request bodies before any route sees them.</Step>
+<Step focus="6-8">Answer health checks with a small JSON payload.</Step>
+
+</Scrollycoding>
+
+</Example>
+
+### Give steps a title
+
+`title` gives a step a heading, and `icon` puts a [Starlight icon](https://starlight.astro.build/reference/icons/) before it, as on a Starlight `<Card>`:
+
+export const titles = `
+<Scrollycoding>
+
+\`\`\`py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+\`\`\`
+
+<Step focus="1" title="Read the input" icon="open-book">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2" title="Add up the prices" icon="add-document">Add up the price of each item.</Step>
+<Step focus="3" title="Apply the discount" icon="approve-check">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+`;
+
+<Example code={titles} layout="tabs">
+
+<Scrollycoding>
+
+```py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+```
+
+<Step focus="1" title="Read the input" icon="open-book">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2" title="Add up the prices" icon="add-document">Add up the price of each item.</Step>
+<Step focus="3" title="Apply the discount" icon="approve-check">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+
+</Example>
+
+### More space between steps
+
+`gap` on `<Scrollycoding>` sets the space between the steps in the two-column layout, as a CSS length:
+
+export const gap = `
+<Scrollycoding gap="10rem">
+
+\`\`\`py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+\`\`\`
+
+<Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2">Add up the price of each item.</Step>
+<Step focus="3">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+`;
+
+<Example code={gap} layout="tabs">
+
+<Scrollycoding gap="10rem">
+
+```py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+```
+
+<Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2">Add up the price of each item.</Step>
+<Step focus="3">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+
+</Example>
+
+### Steps with a bar
+
+`steps="bar"` draws each step as a note of [side annotations](/starlight-codeblocks/features/side-annotations/), with a bar at its start. The steps do not fade. The active step gets the accent bar and the background of the code:
+
+export const bars = `
+<Scrollycoding steps="bar">
+
+\`\`\`py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+\`\`\`
+
+<Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2">Add up the price of each item.</Step>
+<Step focus="3">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+`;
+
+<Example code={bars} layout="tabs">
+
+<Scrollycoding steps="bar">
+
+```py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+```
+
+<Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2">Add up the price of each item.</Step>
+<Step focus="3">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+
+</Example>
+
 ## Behaviour
 
 - Layout:
-  - On a wide screen, the steps are a column on the left, and the block is on the right. With `codeSide="left"`, the block is on the left and the steps are on the right. The block stays below the site header while the steps scroll with the page.
+  - On a wide screen, the steps are a column of cards on the left, and the block is on the right. With `steps="bar"`, the steps have bars, not cards. With `codeSide="left"`, the block is on the left and the steps are on the right. The block stays below the site header while the steps scroll with the page.
+  - With `layout="frame"`, the frame of the block is as wide as the two columns and as tall as the steps. The steps are in one column of the frame, and the code is in the other. The title bar and the copy button scroll away with the top of the frame, and the code stays below the site header.
   - The two columns need space for the longest line of the block beside a text column of 12rem. The plugin measures the lines at build time and gives the block one of three widths: 600, 800 or 1000 px. In a narrower container, the page shows the narrow layout. The widths are the same as for [side annotations](/starlight-codeblocks/features/side-annotations/#make-space-for-long-lines).
   - On a narrow screen, each step shows its own copy of the block below its text, in the version of that step.
 - Scrolling through the steps:
-  - The step that crosses the middle of the block is the active step. It shows at full opacity, and the other steps fade.
-  - Click a step to make it the active step. The page does not scroll. Instead, the block moves level with the step, as far as the space of the `<Scrollycoding>` and the window allow. This also works for a step near the end of the page, which cannot scroll to the middle of the block. When you scroll, the block moves back to its place by the same distance. The step next to the block is then the active step. With a keyboard, move focus to a step with Tab, or press Enter on a focused step. A click on a link in a step, or a selection of its text, does not change the active step.
+  - The step at the middle of the block is the active step. Between two steps, the nearest step is the active step. It shows at full opacity, and the other steps fade. With `steps="bar"`, no step fades, and the active step gets the accent bar and the background of the code.
+  - Click a step to make it the active step. The page does not scroll. Instead, the block moves level with the step, as far as the space of the `<Scrollycoding>` and the window allow. This also works for a step near the end of the page, which cannot scroll to the middle of the block. When you scroll, the block moves back to its place by the same distance. The step next to the block is then the active step. With `layout="frame"`, the code does not move. With a keyboard, move focus to a step with Tab, or press Enter on a focused step. A click on a link in a step, or a selection of its text, does not change the active step.
   - When the active step changes, the block changes its focused and marked lines, with the 250 ms transition of [focus](/starlight-codeblocks/features/focus/).
-  - When the active step has a new version of the code, the code moves to the new version as in a [code walkthrough](/starlight-codeblocks/features/code-walkthrough/). Lines that are in both versions move, and new lines fade in with a green tint.
+  - When the active step has a new version of the code, the block animates to it as in a [code walkthrough](/starlight-codeblocks/features/code-walkthrough/). Lines that are in both versions move to their new place, with their focus and everything that other features draw on them. Removed lines fade out, and new lines fade in with a green tint.
   - The block stays blurred when the mouse cursor is over it, because the mouse cursor often rests there while the reader scrolls. Move keyboard focus into the block to make every line sharp.
 - Copy:
   - The copy button copies the whole block, in every step.
 - Without JavaScript:
   - The page shows the narrow layout at every width.
 - Motion:
-  - When the reader's system asks for reduced motion, the focus, the fade and the code change without a transition.
+  - When the reader's system asks for reduced motion, the focus, the fade and the code change without a transition. The block moves level with a clicked step at once.
 
 ## Options
 
-Scrollycoding has no options. To turn the feature off for the whole site, set `scrollycoding` to `false`:
+<Options />
+
+A `<Scrollycoding>` can set its own with the attribute of the same name. To draw the steps of every `<Scrollycoding>` on the site with bars:
 
 ```js title="astro.config.mjs"
 codeblocks({
-  scrollycoding: false,
+  scrollycoding: { steps: 'bar' },
 });
 ```
 
@@ -255,7 +410,7 @@ With `scrollycoding: false`, `<Scrollycoding>` shows the narrow layout at every 
 
 ## Make space for long lines
 
-A block with lines of more than about 41 characters needs more than 600 px for the two columns. On a page without a table of contents, the content column has free space on each side. A `<Scrollycoding>` that needs 800 or 1000 px spreads over that space, as [side annotations](/starlight-codeblocks/features/side-annotations/#make-space-for-long-lines) do.
+A block with lines of more than about 41 characters needs more than 600 px for the two columns. With `layout="frame"`, the code gets 60% of the block, so 600, 800 and 1000 px hold about 38, 53 and 67 characters. On a page without a table of contents, the content column has free space on each side. A `<Scrollycoding>` that needs 800 or 1000 px spreads over that space, as [side annotations](/starlight-codeblocks/features/side-annotations/#make-space-for-long-lines) do.
 
 <LinkButton href="/starlight-codeblocks/features/scrollycoding/wide/" variant="secondary" icon="right-arrow">See the demo on a page without a table of contents</LinkButton>
 
@@ -264,8 +419,9 @@ To use this, turn off the table of contents of the page with `tableOfContents: f
 ## Limitations
 
 - `<Scrollycoding>` works in MDX files only, because Markdown files cannot contain components.
-- During the animation to a new version, the block shows the syntax colours only. The focus shows again when the animation ends.
-- The widths are estimates for Starlight's default code font. A larger code font can make a line scroll in the code column.
+- During the animation to a new version, a line that changes shows its syntax colours and link underlines only. Its other decorations show again when the animation ends.
+- A block in split diff view changes to a new version without the animation.
+- The widths are estimates for Starlight's default code font. A larger code font can make a line scroll in the code column. With `layout="frame"`, a line that is too long is cut off.
 - The narrow layout repeats the block for each step, so a long block with many steps makes a long page.
 - The component replaces the focus of the block. A `focus` attribute on the fence line (the first line of the code block, with the language) has no effect. A mark on the fence line, such as `{2}`, shows in every step. The steps focus their lines with `focus: false` too.
 

@@ -13,10 +13,10 @@ export const sidebar = [
   {
     label: 'Explain code',
     items: [
-      'features/annotations',
-      'features/side-annotations',
-      'features/footnotes',
       'features/inline-callouts',
+      'features/annotations',
+      'features/footnotes',
+      'features/side-annotations',
       'features/scrollycoding',
       'features/code-walkthrough',
     ],

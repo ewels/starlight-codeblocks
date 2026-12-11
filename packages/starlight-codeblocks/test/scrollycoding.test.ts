@@ -1,7 +1,10 @@
+import { getCssVarName } from '@expressive-code/core';
 import { selectAll } from '@expressive-code/core/hast';
+import { ExpressiveCode } from 'expressive-code';
 import { fromHtml } from 'hast-util-from-html';
 import { expect, test } from 'vitest';
-import { scrollycoding } from '../src/components/scrolly.ts';
+import { scrollycoding, scrollyStyles, scrollyThemeStyles } from '../src/components/scrolly.ts';
+import { pluginCodeblocks } from '../src/expressive-code/index.ts';
 import { render } from './render.ts';
 
 const code = [
@@ -178,4 +181,65 @@ test('needs a wider container for the columns when the lines are longer, and can
   const { html } = await render(['```js', `const x = ${'1'.repeat(40)};`, '```'].join('\n'));
   const out = scrollycoding([html, steps[0]].join('\n'), { codeSide: 'left' });
   expect(out).toMatch(/^<div class="scb-scrolly scb-scrolly-800 scb-scrolly-code-left"/);
+});
+
+test('sets the gap between the steps', async () => {
+  const { html } = await render(code.join('\n'));
+  const out = scrollycoding([html, steps[0]].join('\n'), { gap: '2rem' });
+  expect(out).toMatch(/^<div class="[^"]*" style="--scb-scrolly-gap: 2rem"/);
+  expect(scrollycoding([html, steps[0]].join('\n'))).not.toContain('--scb-scrolly-gap');
+});
+
+test('renames the SVG references in each copy, so that a file icon keeps its gradients', async () => {
+  const { html } = await render(['```py title="cart.py"', 'total = 0', '```'].join('\n'));
+  expect(html).toContain('url(#');
+  const out = scrollycoding([html, steps[0], steps[1]].join('\n'));
+  const ids = new Set([...out.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const refs = [...out.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+  expect(refs.length).toBeGreaterThan(0);
+  expect(refs.filter((ref) => !ids.has(ref))).toEqual([]);
+});
+
+test('layout="frame" marks the component for the tall frame', async () => {
+  const { html } = await render(code.join('\n'));
+  expect(scrollycoding([html, steps[0]].join('\n'), { layout: 'frame' })).toMatch(
+    /^<div class="scb-scrolly scb-scrolly-\d+ scb-scrolly-layout-frame"/,
+  );
+  expect(scrollycoding([html, steps[0]].join('\n'))).not.toContain('scb-scrolly-layout-frame');
+});
+
+test('layout="frame" picks the width from the 60% of the block that the code gets', async () => {
+  const { html } = await render(['```js', `const x = ${'1'.repeat(40)};`, '```'].join('\n'));
+  expect(scrollycoding([html, steps[0]].join('\n'))).toMatch(/^<div class="scb-scrolly scb-scrolly-800"/);
+  expect(scrollycoding([html, steps[0]].join('\n'), { layout: 'frame' })).toMatch(
+    /^<div class="scb-scrolly scb-scrolly-1000 scb-scrolly-layout-frame"/,
+  );
+});
+
+test('the steps of layout="frame" get the theme variables for the height of the title bar', () => {
+  const variants = new ExpressiveCode({ plugins: pluginCodeblocks() }).styleVariants;
+  const size = getCssVarName('uiFontSize');
+  expect(scrollyThemeStyles(variants)).toMatch(
+    new RegExp(`\\.scb-scrolly-layout-frame \\{[^}]*${size}: ${variants[0].cssVarDeclarations.get(size)};`),
+  );
+  expect(scrollyStyles).toContain(`--scb-scrolly-head: calc(var(${size}) * `);
+});
+
+test('steps="bar" marks the component for steps drawn as bars', async () => {
+  const { html } = await render(code.join('\n'));
+  expect(scrollycoding([html, steps[0]].join('\n'), { steps: 'bar' })).toMatch(
+    /^<div class="scb-scrolly scb-scrolly-\d+ scb-scrolly-bars"/,
+  );
+  expect(scrollycoding([html, steps[0]].join('\n'), { steps: 'card' })).not.toContain('scb-scrolly-bars');
+});
+
+test('the bars of steps="bar" get the theme variables that a block declares, for each theme', () => {
+  const variants = new ExpressiveCode({ plugins: pluginCodeblocks() }).styleVariants;
+  const accent = getCssVarName('codeblocks.accent');
+  const [dark, light] = variants.map((v) => v.cssVarDeclarations.get(accent));
+  expect(dark).not.toBe(light);
+  const css = scrollyThemeStyles(variants);
+  expect(css).toMatch(new RegExp(`^\\.scb-scrolly-bars \\{[^}]*${accent}: ${dark};`));
+  expect(css).toMatch(new RegExp(`:root\\[data-theme='light'\\] \\.scb-scrolly-bars \\{[^}]*${accent}: ${light};`));
+  expect(css).not.toContain('undefined');
 });

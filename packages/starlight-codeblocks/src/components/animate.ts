@@ -97,9 +97,9 @@ export function snapshot(group: HTMLElement) {
  * Animates a block from one step to the next. Lines and rows that are in both steps slide from their old place,
  * with everything that other features draw on them. New ones fade in, and copies of the old ones fade out. A line
  * that changes moves its tokens with magic-move over the real line, whose text is hidden meanwhile.
- * `old` is the snapshot of the step before.
+ * `old` is the snapshot of the step before. `onDone` runs when the animation ends or stops.
  */
-export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, old: Snapshot) {
+export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, old: Snapshot, onDone?: () => void) {
   const pre = group.querySelector('pre');
   const code = pre?.querySelector('code');
   if (!pre || !code) return () => {};
@@ -129,15 +129,17 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
     );
   const fadeIn = (to: Place) => anims.push(to.el.animate([{ opacity: 0, offset: 0 }], timing));
 
-  const origin = pre.getBoundingClientRect();
+  // Code that sticks inside a taller `pre` moves against it as the page scrolls, so the copies go in the code.
+  const host = getComputedStyle(code).position === 'sticky' ? code : pre;
+  const origin = host.getBoundingClientRect();
   const codeRect = code.getBoundingClientRect();
   const ghosts = document.createElement('div');
   ghosts.className = `${S}-ghosts`;
   ghosts.setAttribute('aria-hidden', 'true');
   ghosts.inert = true;
   Object.assign(ghosts.style, {
-    top: `${codeRect.top - origin.top - pre.clientTop}px`,
-    left: `${codeRect.left - origin.left - pre.clientLeft + pre.scrollLeft}px`,
+    top: `${codeRect.top - origin.top - host.clientTop}px`,
+    left: `${codeRect.left - origin.left - host.clientLeft + host.scrollLeft}px`,
     width: `${code.scrollWidth}px`,
   });
   const fadeOut = (from: Place) => {
@@ -194,7 +196,7 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
   const height = pre.getBoundingClientRect().height;
   const resize = Math.abs(old.height - height) > 0.5;
   pre.classList.add(`${S}-animating`);
-  pre.append(ghosts);
+  host.append(ghosts);
   if (resize) {
     Object.assign(pre.style, { boxSizing: 'border-box', height: `${old.height}px`, overflowY: 'hidden' });
     pre.getBoundingClientRect();
@@ -212,9 +214,10 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
     for (const n of changedTo) now.lines[n].el.classList.remove(`${S}-morph`);
     pre.classList.remove(`${S}-animating`);
     if (resize) for (const name of ['box-sizing', 'height', 'overflow-y', 'transition']) pre.style.removeProperty(name);
+    onDone?.();
   };
   try {
-    if (changedTo.size) morph(pre);
+    if (changedTo.size) morph();
   } catch (error) {
     done();
     throw error;
@@ -223,7 +226,7 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
   return done;
 
   /** Moves the tokens of the changed lines with magic-move, over the real lines. */
-  function morph(pre: HTMLPreElement) {
+  function morph() {
     // Expressive Code picks the token colour of the theme with a selector that needs `.ec-line`, so each token names its own.
     const theme = `;color:var(--${i},inherit);font-style:var(--${i}fs,inherit);font-weight:var(--${i}fw,inherit)`;
     // magic-move resets the class of a moved token, which stops its move, so a link's underline goes inline.
@@ -274,12 +277,12 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
     box = el;
     el.className = `${S}-anim`;
     el.setAttribute('aria-hidden', 'true');
-    el.style.left = `${at.left - origin.left - pre.clientLeft + pre.scrollLeft + px(borderLeftWidth, paddingLeft, textIndent)}px`;
-    el.style.top = `${codeRect.top - origin.top - pre.clientTop + px(borderTopWidth, paddingTop)}px`;
+    el.style.left = `${at.left - origin.left - host.clientLeft + host.scrollLeft + px(borderLeftWidth, paddingLeft, textIndent)}px`;
+    el.style.top = `${codeRect.top - origin.top - host.clientTop + px(borderTopWidth, paddingTop)}px`;
     const move = document.createElement('div');
     move.className = `${S}-move`;
     el.append(move);
-    pre.append(el);
+    host.append(el);
     const renderer = new MagicMoveRenderer(move, {
       duration,
       delayMove: 0,

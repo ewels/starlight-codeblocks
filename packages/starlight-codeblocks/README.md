@@ -46,6 +46,22 @@ Each section below shows the smallest syntax for a feature and how it looks to r
 ### Explain code
 
 <details>
+<summary>Inline callouts</summary>
+
+Put a short note in a bubble above a line, with an arrow that points at the word it explains.
+
+```js
+// [!callout /signal/] Lets `controller.abort()` cancel the request.
+const res = await fetch(url, { signal: controller.signal });
+```
+
+<img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/inline-callouts.png" alt="A JavaScript block with a note in a bubble above a line, with an arrow that points at the word signal.">
+
+[Inline callouts documentation](https://ewels.github.io/starlight-codeblocks/features/inline-callouts/)
+
+</details>
+
+<details>
 <summary>Annotations</summary>
 
 Add numbered markers to lines. Each marker opens a note in a popover, so the code stays clean until a reader asks.
@@ -57,22 +73,6 @@ runs-on: ubuntu-latest # [!annotate] Uses the Ubuntu GitHub Actions runner.
 <img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/annotations.webp" alt="A YAML block with two numbered markers. The mouse cursor clicks each marker. The first note opens out of its marker, beside the line, and the second opens under its marker.">
 
 [Annotations documentation](https://ewels.github.io/starlight-codeblocks/features/annotations/)
-
-</details>
-
-<details>
-<summary>Side annotations</summary>
-
-Show the notes of an annotated block in a column beside the code, so readers see every note next to its line.
-
-````md
-```py annotations="side"
-```
-````
-
-<img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/side-annotations.png" alt="A Python block with its notes in a column beside the code, each note next to its line.">
-
-[Side annotations documentation](https://ewels.github.io/starlight-codeblocks/features/side-annotations/)
 
 </details>
 
@@ -93,18 +93,18 @@ app = Flask(__name__)
 </details>
 
 <details>
-<summary>Inline callouts</summary>
+<summary>Side annotations</summary>
 
-Put a short note in a bubble above a line, with an arrow that points at the word it explains.
+Show the notes of an annotated block in a column beside the code, so readers see every note next to its line.
 
-```js
-// [!callout /signal/] Lets `controller.abort()` cancel the request.
-const res = await fetch(url, { signal: controller.signal });
+````md
+```py annotations="side"
 ```
+````
 
-<img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/inline-callouts.png" alt="A JavaScript block with a note in a bubble above a line, with an arrow that points at the word signal.">
+<img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/side-annotations.png" alt="A Python block with its notes in a column beside the code, each note next to its line.">
 
-[Inline callouts documentation](https://ewels.github.io/starlight-codeblocks/features/inline-callouts/)
+[Side annotations documentation](https://ewels.github.io/starlight-codeblocks/features/side-annotations/)
 
 </details>
 
