@@ -1,34 +1,36 @@
 ---
 import '@shikijs/magic-move/style.css';
+import { isCssLength } from '../options.ts';
 import { getRegistry } from '../registry.ts';
 import { componentTexts } from '../translations.ts';
 import { firstOnPage, scrollycoding, scrollyStyles, scrollyThemeStyles } from './scrolly.ts';
 
 interface Props {
-  /** The side of the code in the two-column layout. The default is `right`. */
+  /** The side of the code in the two-column layout. The default is the `scrollycoding.codeSide` option. */
   codeSide?: 'left' | 'right';
-  /** The space between the steps in the two-column layout, as a CSS length such as `2rem`. The default is `0.75rem`. */
+  /** The space between the steps in the two-column layout, as a CSS length such as `2rem`. The default is the `scrollycoding.gap` option. */
   gap?: string;
-  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
-  layout?: 'frame';
-  /** `bar` draws each step with a bar at its start, as side annotations draw their notes. The default is `card`. */
+  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. The default is the `scrollycoding.layout` option. */
+  layout?: 'beside' | 'frame';
+  /** `bar` draws each step with a bar at its start, as side annotations draw their notes. The default is the `scrollycoding.steps` option. */
   steps?: 'card' | 'bar';
 }
 
-const { codeSide, gap, layout, steps } = Astro.props;
+const options = getRegistry()?.options;
+const site = options?.scrollycoding || undefined;
+const { codeSide = site?.codeSide, gap = site?.gap, layout = site?.layout, steps = site?.steps } = Astro.props;
 if (steps !== undefined && steps !== 'card' && steps !== 'bar') {
   throw new Error(`<Scrollycoding steps="${steps}">: steps must be "card" or "bar".`);
 }
-if (layout !== undefined && layout !== 'frame') {
-  throw new Error(`<Scrollycoding layout="${layout}">: layout must be "frame".`);
+if (layout !== undefined && layout !== 'beside' && layout !== 'frame') {
+  throw new Error(`<Scrollycoding layout="${layout}">: layout must be "beside" or "frame".`);
 }
-if (gap !== undefined && !/^(0|\d*\.?\d+([a-z]+|%))$/i.test(String(gap))) {
+if (gap !== undefined && !isCssLength(gap)) {
   throw new Error(`<Scrollycoding gap="${gap}">: gap must be a CSS length, such as "2rem".`);
 }
 if (codeSide !== undefined && codeSide !== 'left' && codeSide !== 'right') {
   throw new Error(`<Scrollycoding codeSide="${codeSide}">: codeSide must be "left" or "right".`);
 }
-const options = getRegistry()?.options;
 const interactive = options?.scrollycoding !== false;
 const html = scrollycoding(await Astro.slots.render('default'), {
   interactive,

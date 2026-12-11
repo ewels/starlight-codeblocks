@@ -7,7 +7,17 @@ import {
 import { h, select } from '@expressive-code/core/hast';
 import { clientJsModules } from '../client-modules.ts';
 import { uiTexts } from '../translations.ts';
-import { blockUid, type CodeblocksPlugin, lineElement, lineNumber, noteStyle, startNoteNumber, warn } from './core.ts';
+import {
+  blockSetting,
+  blockUid,
+  type CodeblocksPlugin,
+  type Context,
+  lineElement,
+  lineNumber,
+  noteStyle,
+  startNoteNumber,
+  warn,
+} from './core.ts';
 import { inlineMarkdown } from './inline-markdown.ts';
 import { getRenderedDirectives } from './notation.ts';
 import {
@@ -122,7 +132,46 @@ const styleSettings = new PluginStyleSettings({
 const cls = (suffix = '') => `${PREFIX}-annotation${suffix}`;
 
 /** Turns `[!annotate] text` into a numbered button after the code that opens the text in a popover. */
-export function pluginAnnotations({ style: siteStyle = 'filled' }: { style?: NoteStyle } = {}): CodeblocksPlugin {
+/**
+ * A side annotations setting of the block: `annotations.<name>` on the fence line, then the short form `<name>`,
+ * then the site value. Both forms warn on a block without `annotations="side"`.
+ */
+function sideSetting<T extends string>(
+  context: Context,
+  side: boolean,
+  name: string,
+  values: readonly T[],
+  site: T,
+): T {
+  if (!side) {
+    for (const key of [name, `annotations.${name}`]) {
+      const raw = context.codeBlock.metaOptions.getString(key);
+      if (raw !== undefined) warn(context, `\`${key}="${raw}"\` needs \`annotations="side"\`. The plugin ignores it.`);
+    }
+    return site;
+  }
+  const parse = (raw: string) => (values.includes(raw as T) ? (raw as T) : undefined);
+  const expected = values.map((value) => `\`"${value}"\``).join(' or ');
+  return blockSetting(
+    context,
+    `annotations.${name}`,
+    parse,
+    blockSetting(context, name, parse, site, expected),
+    expected,
+  );
+}
+
+export function pluginAnnotations({
+  style: siteStyle = 'filled',
+  codeSide: siteCodeSide = 'left',
+  notes: siteNotes = 'bar',
+  layout: siteLayout = 'beside',
+}: {
+  style?: NoteStyle;
+  codeSide?: 'left' | 'right';
+  notes?: 'bar' | 'card';
+  layout?: 'beside' | 'frame';
+} = {}): CodeblocksPlugin {
   return {
     name: 'starlight-codeblocks:annotations',
     directives: {
@@ -325,27 +374,9 @@ ${SIDE_SIZES.map(
         }
         const side = mode === 'side';
         const style = noteStyle(context, 'annotations.style', siteStyle);
-        const codeSide = codeBlock.metaOptions.getString('codeSide');
-        if (codeSide !== undefined && (!side || !['left', 'right'].includes(codeSide))) {
-          warn(
-            context,
-            `\`codeSide="${codeSide}"\` needs \`annotations="side"\` and must be \`"left"\` or \`"right"\`. The plugin ignores it.`,
-          );
-        }
-        const notesLook = codeBlock.metaOptions.getString('notes');
-        if (notesLook !== undefined && (!side || !['card', 'bar'].includes(notesLook))) {
-          warn(
-            context,
-            `\`notes="${notesLook}"\` needs \`annotations="side"\` and must be \`"card"\` or \`"bar"\`. The plugin ignores it.`,
-          );
-        }
-        const layout = codeBlock.metaOptions.getString('layout');
-        if (layout !== undefined && (!side || layout !== 'frame')) {
-          warn(
-            context,
-            `\`layout="${layout}"\` needs \`annotations="side"\` and must be \`"frame"\`. The plugin ignores it.`,
-          );
-        }
+        const codeSide = sideSetting(context, side, 'codeSide', ['left', 'right'], siteCodeSide);
+        const notesLook = sideSetting(context, side, 'notes', ['bar', 'card'], siteNotes);
+        const layout = sideSetting(context, side, 'layout', ['beside', 'frame'], siteLayout);
         const uid = blockUid(context);
         const start = startNoteNumber(context);
         const say = uiTexts(context.locale);

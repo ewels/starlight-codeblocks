@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Side annotations and scrollycoding: site options for the code side, the look of the notes or steps, the layout and the gap
 - Scrollycoding: a click, Enter or keyboard focus on a step makes it active, also a step that cannot scroll to the block ([#51](https://github.com/ewels/starlight-codeblocks/pull/51))
 
 ## 1.5.0

@@ -106,8 +106,8 @@ export interface ScrollyOptions {
   codeSide?: 'left' | 'right';
   /** The space between the steps in the two-column layout, as a CSS length. */
   gap?: string;
-  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
-  layout?: 'frame';
+  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. The default is `beside`. */
+  layout?: 'beside' | 'frame';
   /** `bar` draws each step with a bar at its start, as side annotations draw their notes. The default is `card`. */
   steps?: 'card' | 'bar';
   /** The UI texts, from `componentTexts()`. English by default. */
@@ -242,7 +242,7 @@ export function scrollycoding(
     S,
     `${S}-${sideSize(longestLine(versions), 22 + 192, layout === 'frame')}`,
     ...(codeSide === 'left' ? [`${S}-code-left`] : []),
-    ...(layout ? [`${S}-layout-${layout}`] : []),
+    ...(layout === 'frame' ? [`${S}-layout-frame`] : []),
     ...(look === 'bar' ? [`${S}-bars`] : []),
   ];
   const style = gap ? `--${S}-gap: ${gap}` : undefined;

@@ -259,22 +259,23 @@ export const attributesReference: AttributeDoc[] = [
   },
   {
     name: 'codeSide',
-    syntax: ['codeSide="right"'],
+    syntax: ['codeSide="left"', 'codeSide="right"', 'annotations.codeSide="right"'],
     description:
-      'With `annotations="side"`, puts the code in the right column and the notes in the left column. The default is `left`.',
+      'With `annotations="side"`, puts the code in the left or the right column, and the notes in the other. It overrides the `annotations.codeSide` option for the block.',
     page: 'features/side-annotations',
   },
   {
     name: 'notes',
-    syntax: ['notes="card"'],
+    syntax: ['notes="bar"', 'notes="card"', 'annotations.notes="card"'],
     description:
-      'With `annotations="side"`, draws each note as a card. The default, `bar`, draws a bar at the start of each note.',
+      'With `annotations="side"`, draws a bar at the start of each note, or draws each note as a card. It overrides the `annotations.notes` option for the block.',
     page: 'features/side-annotations',
   },
   {
     name: 'layout',
-    syntax: ['layout="frame"'],
-    description: 'With `annotations="side"`, puts the notes in a column inside the block.',
+    syntax: ['layout="beside"', 'layout="frame"', 'annotations.layout="frame"'],
+    description:
+      'With `annotations="side"`, puts the notes beside the block, or in a column inside it. It overrides the `annotations.layout` option for the block.',
     page: 'features/side-annotations',
   },
   {
