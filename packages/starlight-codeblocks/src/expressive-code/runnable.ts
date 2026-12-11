@@ -50,6 +50,8 @@ export interface RunnableStyleSettings {
   mutedForeground: UnresolvedStyleValue;
   /** The border of the button under the block. Needs 3:1 on the code background. */
   buttonBorder: UnresolvedStyleValue;
+  /** The text of the button under the block with `buttonStyle: 'link'`. Needs 4.5:1 on the code background. */
+  linkForeground: UnresolvedStyleValue;
   /** Uncoloured text in the ANSI output of a run. Needs 4.5:1 on the output background and on every ANSI background. */
   ansiForeground: UnresolvedStyleValue;
   ansiBlack: UnresolvedStyleValue;
@@ -132,6 +134,12 @@ const styleSettings = new PluginStyleSettings({
         ),
       buttonBorder: (context) =>
         onCode(context, mix(solidCodeForeground(context), solidCodeBackground(context), 0.5), 3),
+      linkForeground: (context) =>
+        onCode(
+          context,
+          getFirstStaticColor(context.resolveSetting('codeblocks.accent')) ?? themeColour(context, 'terminal.ansiBlue'),
+          4.5,
+        ),
       ansiForeground: (context) => onAnsi(context, solidCodeForeground(context)),
       ...(Object.fromEntries(
         ANSI.map((name) => [name, (context: Context) => onAnsi(context, themeColour(context, `terminal.${name}`))]),
@@ -383,11 +391,12 @@ export function pluginRunnable({
   padding: 0.125rem 0;
   border: 0;
   background: none;
-  color: var(--sl-color-text-accent, LinkText);
+  color: ${cssVar('codeblocksRunnable.linkForeground')};
   font-weight: 500;
 }
 .${cls('-link')} > .${cls('')}::before { content: '▸' / ''; display: inline-block; width: 0.9em; font-size: 1.35em; line-height: 1; }
-.${cls('-link')} > .${cls('')}[aria-expanded='true']::before { content: '▴' / ''; }
+.${cls('-link')} > .${cls('')}:dir(rtl)::before { content: '◂' / ''; }
+.${cls('-output')}:not(:empty) ~ .${cls('-link')} > .${cls('')}::before { content: '▴' / ''; }
 .${cls('-link')} > .${cls('')}:hover:not([aria-disabled='true']) { text-decoration: underline; }
 .${cls('-empty')} > pre { display: grid; place-items: center; min-height: 6rem; }
 .${cls('-empty')} > pre > code { display: none; }
@@ -537,6 +546,13 @@ export function pluginRunnable({
           button,
           `one of ${runButtons.map((b) => `\`${b}\``).join(', ')}`,
         );
+        const style = blockSetting(
+          context,
+          'runnable.buttonStyle',
+          (raw) => (raw === 'pill' || raw === 'link' ? raw : undefined),
+          buttonStyle,
+          '`pill` or `link`',
+        );
         const pre = select('pre', figure);
         const outputOnly = scripted !== undefined && !codeBlock.code.trim();
         /** Only output: the output or the button takes the place of the code, and nothing is left to copy. */
@@ -566,13 +582,6 @@ export function pluginRunnable({
             pre.children.push(runButton(`${cls('-start')} `));
             return;
           }
-          const style = blockSetting(
-            context,
-            'runnable.buttonStyle',
-            (raw) => (raw === 'pill' || raw === 'link' ? raw : undefined),
-            buttonStyle,
-            '`pill` or `link`',
-          );
           const link = style === 'link' ? ` ${cls('-link')}` : '';
           figure.children.push(h('div', { class: `${cls('-controls')}${link} ${PREFIX}-no-print` }, [runButton('')]));
         };

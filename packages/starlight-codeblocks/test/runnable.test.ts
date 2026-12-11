@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import { getColorContrast, mix, onBackground } from '@expressive-code/core';
+import { getColorContrast, getCssVarName, mix, onBackground } from '@expressive-code/core';
 import { h, toHtml } from '@expressive-code/core/hast';
 import { ExpressiveCode } from 'expressive-code';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -92,6 +92,21 @@ test('the deprecated againLabel option warns once and changes nothing, also from
     'The `runnable.againLabel` option does nothing: after a run, the button hides the output.',
   ]);
   expect(() => resolveOptions({ runnable: { againLabel: 3 as never } })).not.toThrow();
+});
+
+test('a bad runnable.buttonStyle warns with the button in the title bar, and in a block with only output', async () => {
+  const title = await render(block('js runnable runnable.button=title runnable.buttonStyle=ghost', 'x'), js);
+  expect(title.warnings).toEqual([expect.stringContaining('`pill` or `link`')]);
+  const outputOnly = await render(block('sh runnable.buttonStyle=ghost', '# [!output]', 'y'));
+  expect(outputOnly.warnings).toEqual([expect.stringContaining('`pill` or `link`')]);
+});
+
+test('the link arrow follows the output panel and the writing direction, in a colour from the theme', async () => {
+  const css = await new ExpressiveCode({ plugins: [pluginCore(), pluginRunnable()] }).getBaseStyles();
+  expect(css).toContain(`color:var(${getCssVarName('codeblocksRunnable.linkForeground')})`);
+  expect(css).not.toContain('--sl-color-text-accent');
+  expect(css).toContain(".scb-run-link > .scb-run:dir(rtl)::before{content:'◂' / ''}");
+  expect(css).toContain(".scb-run-output:not(:empty) ~ .scb-run-link > .scb-run::before{content:'▴' / ''}");
 });
 
 test('runnable.button puts the button in the title bar, under the block, or both', async () => {
@@ -490,7 +505,7 @@ test('blocks without runnable render the same with the feature off', async () =>
   expect((await render(block('sh runnable.output="x"', 'y'), { runnable: false })).html).not.toContain('scb-run');
 });
 
-test('output, error and muted colours meet 4.5:1 on the darker output panel, and the button border 3:1', async () => {
+test('output, error and muted colours meet 4.5:1 on the darker output panel, the link 4.5:1 and the button border 3:1', async () => {
   for (const v of await variants([pluginCore(), pluginRunnable()])) {
     const panel = v.get('codeblocksRunnable.outputBackground');
     expect(getColorContrast(panel, v.get('codeBackground')), v.name).toBeGreaterThan(1.01);
@@ -500,6 +515,8 @@ test('output, error and muted colours meet 4.5:1 on the darker output panel, and
     }
     const border = v.get('codeblocksRunnable.buttonBorder');
     expect(getColorContrast(border, v.get('codeBackground')), v.name).toBeGreaterThanOrEqual(3);
+    const link = v.get('codeblocksRunnable.linkForeground');
+    expect(getColorContrast(link, v.get('codeBackground')), v.name).toBeGreaterThanOrEqual(4.49);
   }
 });
 

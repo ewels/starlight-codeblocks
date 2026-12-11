@@ -18,6 +18,7 @@ const ANSI_RUN = 13;
 const ANSI_PYTHON = 14;
 const RUN_OTHER = 15;
 const TITLE = 16;
+const LINK = 17;
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./features/run-code/');
@@ -168,6 +169,19 @@ test('the button sits under the block, or in the title bar with runnable.button'
   const title = example(page, TITLE);
   await expect(title.locator('.header .scb-run')).toBeVisible();
   await expect(title.locator('.scb-run-controls')).toHaveCount(0);
+});
+
+test('the link arrow points to the end of the line, and up as soon as the output shows', async ({ page }) => {
+  const block = example(page, LINK);
+  const button = block.locator('.scb-run-link > .scb-run');
+  const arrow = () => button.evaluate((el) => getComputedStyle(el, '::before').content);
+  expect(await arrow()).toContain('▸');
+  // Starlight sets `dir` on <main>, which wins over <html>.
+  await block.evaluate((el) => el.setAttribute('dir', 'rtl'));
+  expect(await arrow()).toContain('◂');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect.poll(arrow).toContain('▴');
 });
 
 test('scripted output prints a line at a time, and runs no runtime', async ({ page }) => {
