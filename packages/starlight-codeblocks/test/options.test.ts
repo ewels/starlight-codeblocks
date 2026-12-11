@@ -83,7 +83,6 @@ test('rejects options that are not valid, with an OptionsError that names the op
     [{ runnable: { timeout: Infinity } }, '`runnable.timeout`'],
     [{ runnable: { timeout: 2 ** 31 } }, '`runnable.timeout`'],
     [{ runnable: { label: ' ' } }, '`runnable.label`'],
-    [{ runnable: { againLabel: 3 } }, '`runnable.againLabel`'],
     [{ runnable: { button: 'top' } }, '`runnable.button`'],
     [{ runnable: { buttonStyle: 'ghost' } }, '`runnable.buttonStyle`'],
     [{ runnable: { outputDelay: -1 } }, '`runnable.outputDelay`'],

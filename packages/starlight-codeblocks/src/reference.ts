@@ -853,6 +853,11 @@ export const styleSettingsReference: Record<string, StyleGroupDoc> = {
         description: 'The border of the button under the block. Needs 3:1 contrast on the code background.',
         derived: '`codeForeground` mixed 50% towards the code background, with 3:1 contrast on it.',
       },
+      linkForeground: {
+        description:
+          "The text and arrow of the button under the block with `buttonStyle: 'link'`. Needs 4.5:1 contrast on the code background.",
+        derived: '`codeblocks.accent`, with 4.5:1 contrast on the code background.',
+      },
       ansiForeground: {
         description:
           'Uncoloured text in the output of a run with `runnable.outputLang=ansi`. Needs 4.5:1 contrast on the output background and on each ANSI background.',

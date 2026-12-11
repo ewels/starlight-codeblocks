@@ -417,7 +417,7 @@ print(sorted(["chr2", "chr10", "chr1"], key=lambda c: int(c[3:])))
 ## Behaviour
 
 - Running code:
-  - The button is under the block, in the style of the [code walkthrough](/starlight-codeblocks/features/code-walkthrough/) buttons. The `button` option moves it to the title bar, or shows it in both places. With `buttonStyle: 'link'`, the button under the block is a link at the start, in the accent colour of the site.
+  - The button is under the block, in the style of the [code walkthrough](/starlight-codeblocks/features/code-walkthrough/) buttons. The `button` option moves it to the title bar, or shows it in both places. With `buttonStyle: 'link'`, the button under the block is a link at the start, in the accent colour of the code theme. Its arrow points to the end of the line, and up while the output shows.
   - The runtime loads only when a reader clicks **Run code** for the first time. A page with runnable blocks loads a small script, and no runtime.
   - After a run, the button reads **Hide output**. A click closes the output panel, and the button reads **Run code** again. The next click runs the code again. The `label` option changes the text of **Run code**, for example for a site in another language.
   - The code that runs is the copied text of the block, or the lines after `[!run]`. Directives are removed, and hidden lines are kept. The values that readers type into [fill-in placeholders](/starlight-codeblocks/features/fill-in-placeholders/) are part of it too. For a Python session with `>>>` prompts, only the commands run, as **Copy commands** copies them. They run as in the Python REPL, so the output shows the value of each expression.
@@ -429,7 +429,7 @@ print(sorted(["chr2", "chr10", "chr1"], key=lambda c: int(c[3:])))
   - Scripted output shows as standard output, and the lines after `[!output stderr]` as standard error. The button does not run the code, and the block needs no runtime.
   - The output lines are not part of the code that readers see or copy.
   - A mark on a line of output shows the tint, the bar, the name and the message that it shows on a line of code. The text of the line takes the colour of the name, so that it stays readable on the tint.
-  - A block with only output has no copy button. Its **Run code** button is in the middle of the empty code area, and fades out on the first click. Keyboard focus then moves to the output.
+  - A block with only output has no copy button. Its **Run code** button is in the middle of the empty code area, and fades out on the first click. Keyboard focus then moves to the output. The output stays, because the block has no **Hide output** button. With `runnable.button="both"`, the button in the title bar hides the output.
   - With `runnable.static`, or with `runnable.outputFile` and no `runnable`, the output panel shows from the start, and the block has no button. A block with only output shows the panel in place of the code area.
 - Output:
   - Long lines of output scroll sideways, as code does, so that tables and panels keep their shape. With the `wrap` attribute, they wrap. A panel with lines that scroll takes keyboard focus, so readers can scroll it with the arrow keys.
@@ -439,7 +439,7 @@ print(sorted(["chr2", "chr10", "chr1"], key=lambda c: int(c[3:])))
 - Keyboard and screen readers:
   - The output panel is a polite live region, except with `runnable.static`, where the output does not change. Screen readers announce the loading message and the output when they change.
   - Screen readers read "Output" before the output, with or without `outputLabel`, and "Error:" before standard error. Before a line of output with a line state, they read the name of the state, as for a line of code.
-  - The button keeps the keyboard focus during a run, so readers can hide the output with <kbd>Enter</kbd> or <kbd>Space</kbd>. After the first run, the button has `aria-expanded`, which tells screen readers if the output shows.
+  - The button keeps the keyboard focus during a run, so readers can hide the output with <kbd>Enter</kbd> or <kbd>Space</kbd>. The name of the button, **Run code** or **Hide output**, tells screen readers what a click does. The button has no `aria-expanded`.
 - Print:
   - The button does not print.
 - Without JavaScript:

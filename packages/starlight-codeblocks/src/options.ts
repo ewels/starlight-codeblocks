@@ -795,7 +795,7 @@ export const optionsReference: Record<FeatureName, Feature> = {
         defaultText: 'None',
         description:
           'Deprecated, and does nothing. After a run, the button reads **Hide output** and hides the output.',
-        valid: (value) => isString(value) && value.trim() !== '',
+        valid: () => true,
       },
       button: {
         type: "'below' | 'title' | 'both'",
