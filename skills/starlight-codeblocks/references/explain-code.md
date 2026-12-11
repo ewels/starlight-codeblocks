@@ -110,6 +110,8 @@ with path.open() as fh:  # [!annotate] Opens the file and closes it when the blo
 - In a narrower container, such as on a phone, the notes are a numbered list under the block.
 - Hovering over a note, or focusing it, highlights its line. Hovering over a line highlights its note. Clicking a note or its number keeps the highlight, as for footnotes, and a second click clears it. Several can stay highlighted, and a click elsewhere clears them. Enter or Space does the same for a focused note.
 - `codeSide="right"` on the fence line puts the code in the right column and the notes on the left.
+- `notes="card"` on the fence line draws each note as a card, as scrollycoding draws its steps.
+- `layout="frame"` on the fence line puts the notes in a column inside the block. The code gets 60% of the block, so the widths hold about 38, 53 or 67 characters.
 - No options of its own. `annotations: false` turns it off.
 - Limits: each note is next to its number, not next to its line. Lines of more than about 90 characters scroll inside the code column.
 
@@ -117,7 +119,7 @@ with path.open() as fh:  # [!annotate] Opens the file and closes it when the blo
 
 Docs: https://ewels.github.io/starlight-codeblocks/features/scrollycoding/
 
-Use for a walkthrough of a code block in prose steps. On a wide screen, the steps scroll in a column and the block stays in view. The step at the middle of the block, or a step that the reader clicks or focuses, sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
+Use for a walkthrough of a code block in prose steps, also when the code changes from step to step. On a wide screen, the steps scroll in a column of cards and the block stays in view. The step at the middle of the block, or a step that the reader clicks or focuses, sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
 
 | Syntax | Where |
 |---|---|
@@ -125,8 +127,13 @@ Use for a walkthrough of a code block in prose steps. On a wide screen, the step
 | `<Step>` ... `</Step>` | After the code block, one for each step |
 | `focus="<range>"` | On `<Step>`: a range without braces, such as `6-8` |
 | `mark="<range>"` | On `<Step>`: marks lines as well |
+| `title="<text>"` | On `<Step>`: a heading for the step, as on a Starlight `<Card>` |
+| `icon="<name>"` | On `<Step>`, with `title`: a Starlight icon before the title. Starlight sites only. |
 | A code block between two steps | A new version of the code. The next steps count its lines. |
 | `codeSide="left"` | On `<Scrollycoding>`: the code in the left column. The default is `right`. |
+| `gap="<length>"` | On `<Scrollycoding>`: the space between the steps in the two-column layout, such as `2rem`. The default is `0.75rem`. |
+| `layout="frame"` | On `<Scrollycoding>`: the steps go inside the block, whose frame is as tall as the steps. The code stays in view inside the frame. |
+| `steps="bar"` | On `<Scrollycoding>`: each step has a bar at its start, as side annotations draw their notes. The default is `card`. |
 
 ````mdx
 import { Scrollycoding, Step } from 'starlight-codeblocks/components';
@@ -150,7 +157,7 @@ app.listen(3000);
 - Put one code block first, then the steps. Leave an empty line after `<Scrollycoding>` and before `</Scrollycoding>`.
 - A step can contain any Markdown. Text or components between the steps, but outside a `<Step>`, fail the build.
 - A new version animates in as in a code walkthrough: lines in both versions move, new lines fade in. Under reduced motion, the code changes at once.
-- The two columns need space for the longest line beside a text column of 12rem. From its longest line, the block gets a width of 600, 800 or 1000 px, which hold about 41, 65 or 89 characters. On a page with `tableOfContents: false`, a block directly on the page that needs 800 or 1000 px spreads past the content column.
+- The two columns need space for the longest line beside a text column of 12rem. From its longest line, the block gets a width of 600, 800 or 1000 px, which hold about 41, 65 or 89 characters. With `layout="frame"`, they hold about 38, 53 or 67, and longer lines are cut off. On a page with `tableOfContents: false`, a block directly on the page that needs 800 or 1000 px spreads past the content column.
 - On a narrow screen, and without JavaScript, each step shows its own copy of the block, in the version of that step.
 - Option: `scrollycoding: false` shows the narrow layout at every width, with no script. `walkthrough: false` changes versions without the animation.
 - Limits: MDX only. A `focus` attribute on the fence line has no effect. A mark on the fence line shows in every step. Many steps with a long block make a long page on phones.

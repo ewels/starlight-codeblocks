@@ -1,3 +1,4 @@
+import { getCssVarName, type StyleSettingPath } from '@expressive-code/core';
 import {
   addClassName,
   type Element,
@@ -9,9 +10,10 @@ import {
   toHtml,
 } from '@expressive-code/core/hast';
 import { fromHtml } from 'hast-util-from-html';
-import { breakoutMargin, breakoutStyles, SIDE_SIZES, sideSize } from '../expressive-code/annotations.ts';
+import { breakoutMargin, breakoutStyles, noteBarStyles, SIDE_SIZES, sideSize } from '../expressive-code/annotations.ts';
 import { removeAutoExpandable } from '../expressive-code/expandable.ts';
 import { parseRange, RangeSyntaxError } from '../expressive-code/ranges.ts';
+import { styleVariants, themedCss } from '../satteri/inline-code.ts';
 import { componentTexts, type Say } from '../translations.ts';
 import { stepsData } from './steps.ts';
 import { codeLines, readTokens } from './tokens.ts';
@@ -64,6 +66,12 @@ function renameIds(copy: Element, suffix: string) {
     if (typeof properties.href === 'string' && properties.href.startsWith('#')) {
       properties.href = `#${rename(properties.href.slice(1))}`;
     }
+    // SVG paint and clip references, such as the gradients of a file icon.
+    for (const [key, value] of Object.entries(properties)) {
+      if (typeof value === 'string' && value.includes('url(#')) {
+        properties[key] = value.replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${rename(id)})`);
+      }
+    }
     if (typeof properties.style === 'string') {
       properties.style = properties.style.replace(/--([\w-]+)/g, (name, id) =>
         renamed.has(id) ? `--${rename(id)}` : name,
@@ -96,6 +104,12 @@ export interface ScrollyOptions {
   /** `false` changes the code of a new version without the token animation. */
   animate?: boolean;
   codeSide?: 'left' | 'right';
+  /** The space between the steps in the two-column layout, as a CSS length. */
+  gap?: string;
+  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
+  layout?: 'frame';
+  /** `bar` draws each step with a bar at its start, as side annotations draw their notes. The default is `card`. */
+  steps?: 'card' | 'bar';
   /** The UI texts, from `componentTexts()`. English by default. */
   say?: Say;
 }
@@ -129,7 +143,15 @@ const is = (node: Element, name: string) => getClassNames(node).includes(name);
  */
 export function scrollycoding(
   html: string,
-  { interactive = true, animate = true, codeSide, say = componentTexts(undefined) }: ScrollyOptions = {},
+  {
+    interactive = true,
+    animate = true,
+    codeSide,
+    gap,
+    layout,
+    steps: look,
+    say = componentTexts(undefined),
+  }: ScrollyOptions = {},
 ) {
   const root = fromHtml(html, { fragment: true });
   removeAutoExpandable(root);
@@ -218,14 +240,19 @@ export function scrollycoding(
   }
   const className = [
     S,
-    `${S}-${sideSize(longestLine(versions), 22 + 192)}`,
+    `${S}-${sideSize(longestLine(versions), 22 + 192, layout === 'frame')}`,
     ...(codeSide === 'left' ? [`${S}-code-left`] : []),
+    ...(layout ? [`${S}-layout-${layout}`] : []),
+    ...(look === 'bar' ? [`${S}-bars`] : []),
   ];
-  return toHtml(h('div', { className, dataScbScrolly: interactive ? '' : undefined }, [grid]));
+  const style = gap ? `--${S}-gap: ${gap}` : undefined;
+  return toHtml(h('div', { className, style, dataScbScrolly: interactive ? '' : undefined }, [grid]));
 }
 
 const TEXT = 'minmax(12rem, 1fr)';
 const CODE = 'minmax(50%, auto)';
+/** Where the block sticks, below the site header. */
+const STICKY = 'calc(var(--sl-nav-height, 0px) + var(--sl-mobile-toc-height, 0px) + 1rem)';
 const WIDE = SIDE_SIZES.slice(1).map((w) => `.${S}-${w}`);
 
 const styled = new WeakSet<Request>();
@@ -237,9 +264,51 @@ export function firstOnPage(request: Request) {
   return true;
 }
 
+const themeVar = (path: StyleSettingPath) => `var(${getCssVarName(path)})`;
+const THEMED: StyleSettingPath[] = [
+  'borderColor',
+  'borderRadius',
+  'uiFontFamily',
+  'codeBackground',
+  'codeForeground',
+  'codeblocks.accent',
+];
+const HEAD: StyleSettingPath[] = [
+  'uiFontSize',
+  'uiLineHeight',
+  'uiPaddingBlock',
+  'frames.editorActiveTabIndicatorHeight',
+  'borderWidth',
+];
+
+/**
+ * The theme variables that the bars of `steps="bar"` and the steps of `layout="frame"` read. The steps are outside
+ * the block, which declares them only for itself.
+ */
+export function scrollyThemeStyles(variants = styleVariants()) {
+  return themedCss((index) => {
+    const declared = variants[index]?.cssVarDeclarations;
+    const vars = (paths: StyleSettingPath[]) =>
+      paths
+        .map(getCssVarName)
+        .map((name) => `  ${name}: ${declared?.get(name)};`)
+        .join('\n');
+    return `.${S}-bars {
+${vars(THEMED)}
+}
+.${S}-layout-frame {
+${vars(HEAD)}
+}`;
+  }, variants);
+}
+
 /** The styles of the two-column layout, for each width that a block can need. */
 export const scrollyStyles = `
 ${breakoutStyles(`.${S}-grid`, `:is(${WIDE})`, `--${S}-outset`)}
+/* The height of Expressive Code's editor tab bar, as for side annotations. */
+.${S}-layout-frame:has(.${S}-code .frame:is(.has-title, .is-terminal)) {
+  --${S}-head: calc(${themeVar('uiFontSize')} * ${themeVar('uiLineHeight')} + 2 * (${themeVar('uiPaddingBlock')} + ${themeVar('frames.editorActiveTabIndicatorHeight')}) + ${themeVar('borderWidth')});
+}
 @media screen and (scripting: enabled) {
 ${SIDE_SIZES.map((w) => {
   const on = `.${S}-${w}[data-scb-scrolly]`;
@@ -249,25 +318,32 @@ ${SIDE_SIZES.map((w) => {
     display: grid;
     grid-template-columns: ${TEXT} ${CODE};
     gap: 22px;
-    /* Shorter than the block, so that the active step's text stays level with the block. */
-    --${S}-slot: min(30vh, 0.6 * var(--${S}-height, 50vh));
   }
   ${on}.${S}-code-left .${S}-grid { grid-template-columns: ${CODE} ${TEXT}; }
   ${on}.${S}-code-left .${S}-code { order: -1; }
   ${on} .${S}-steps {
-    /* So that the first and the last step can reach the middle of the block, while the block is stuck. */
-    padding-block: max(0px, var(--${S}-lead, 0px) - var(--${S}-slot) / 2)
-      max(0px, var(--${S}-height, 50vh) - var(--${S}-lead, 0px) - var(--${S}-slot) / 2);
+    /* So that the last step can reach the middle of the block, while the block is stuck. */
+    padding-bottom: max(0px, var(--${S}-height, 50vh) - var(--${S}-lead, 0px));
   }
   ${on} .${S}-step {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: var(--${S}-slot);
-    margin-top: 0;
+    margin-top: var(--${S}-gap, 0.75rem);
     opacity: 0.38;
   }
+  ${on} .${S}-step:first-child { margin-top: 0; }
+  ${on} .${S}-text {
+    /* Starlight's <Card>, with fallbacks for sites without Starlight. */
+    border: 1px solid var(--sl-color-gray-5, color-mix(in srgb, currentColor 25%, transparent));
+    background-color: var(--sl-color-black, transparent);
+    padding: 1rem 1.25rem;
+  }
   ${on} .${S}-step:is(.${S}-on, :focus-visible) { opacity: 1; }
+  /* The notes of side annotations, which do not fade. */
+  ${on}.${S}-bars .${S}-step { opacity: 1; }
+  ${on}.${S}-bars .${S}-step:not(:first-child) { margin-top: var(--${S}-gap, 0.625rem); }
+  ${on}.${S}-bars .${S}-text { border: 0; background: none; }
+  ${noteBarStyles(themeVar, `${on}.${S}-bars .${S}-text`, `${on}.${S}-bars .${S}-on .${S}-text`, themeVar('codeblocks.accent'))}
+  /* On the background of the code, which follows the code theme, not the site theme. */
+  ${on}.${S}-bars .${S}-on .${S}-title { color: inherit; }
   ${on} .${S}-step:not(.${S}-on) { cursor: pointer; }
   ${on} .${S}-code > .expressive-code { grid-area: 1 / 1; margin: 0; }
   ${on} .${S}-step > .expressive-code { display: none; }
@@ -280,11 +356,41 @@ ${SIDE_SIZES.map((w) => {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  ${on}.${S}-layout-frame .${S}-grid { grid-template-columns: 2fr 3fr; gap: 0; }
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-grid { grid-template-columns: 3fr 2fr; }
+  ${on}.${S}-layout-frame .${S}-code {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    order: 0;
+    position: static;
+    align-self: stretch;
+  }
+  ${on}.${S}-layout-frame .${S}-steps {
+    grid-column: 1;
+    grid-row: 1;
+    z-index: 1;
+    /* The code stops at the bottom of the frame, and the last step still scrolls past its middle. */
+    padding: calc(var(--${S}-head, 0px) + 1rem) 1rem 1rem;
+  }
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-steps { grid-column: 2; }
+  /* At the end of the code column, not over the steps. The margin adds to Expressive Code's inset. */
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-code .copy { margin-inline-end: 40%; }
+  ${on}.${S}-layout-frame .${S}-code :is(.expressive-code, figure) { height: 100%; }
+  ${on}.${S}-layout-frame .${S}-code figure { display: flex; flex-direction: column; }
+  ${on}.${S}-layout-frame .${S}-code pre {
+    flex: 1;
+    padding-inline: 40% 0;
+    /* Not a scroll container, so that the code sticks to the window. */
+    overflow: clip;
+    align-items: flex-start;
+  }
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-code pre { padding-inline: 0 40%; }
+  ${on}.${S}-layout-frame .${S}-code pre > code { position: sticky; top: ${STICKY}; }
   ${on} .${S}-code {
     /* The versions share one cell, so the block keeps the height of the tallest one. */
     display: grid;
     position: sticky;
-    top: calc(var(--sl-nav-height, 0px) + var(--sl-mobile-toc-height, 0px) + 1rem);
+    top: ${STICKY};
     align-self: start;
     margin-top: 0;
   }

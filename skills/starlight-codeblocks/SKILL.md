@@ -50,7 +50,7 @@ Find the goal, then use the feature in the same row. Each reference file has the
 | A long note, or a note for only some readers | Annotation: `[!annotate]` at the end of the line | A numbered marker. The note opens in a popover only when the reader asks. |
 | Every reader needs every note, and the block is short | Footnotes: `[!ref]` on or above the line | A numbered list under the block, the same on phones and desktops. |
 | Every reader needs every note, and the block is long | Side annotations: `[!annotate]` plus `annotations="side"` | Notes in a column beside the code on wide screens, a list on narrow screens. |
-| A walkthrough of one block in prose steps (MDX only) | Scrollycoding: `<Scrollycoding>` with `<Step focus="...">` | The block stays in view and focuses the lines of each step as it scrolls past. A block between steps changes the code. |
+| A walkthrough of one block in prose steps, also when the code changes between steps (MDX only) | Scrollycoding: `<Scrollycoding>` with `<Step focus="...">` | The block stays in view and focuses the lines of each step as it scrolls past. A block between steps is a new version, and the block animates to it. |
 | A file that grows or changes over the steps of a tutorial (MDX only) | Code walkthrough: `<CodeWalkthrough>` with `step="label"` on each block | One block with numbered steps. Lines that stay move, new lines fade in. |
 | A paragraph that names lines of the block below it | Code mentions: `[!mention name]` plus `[text](#mention:name)` | The link highlights the tagged lines. The page stays plain Markdown. |
 

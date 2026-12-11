@@ -265,6 +265,19 @@ export const attributesReference: AttributeDoc[] = [
     page: 'features/side-annotations',
   },
   {
+    name: 'notes',
+    syntax: ['notes="card"'],
+    description:
+      'With `annotations="side"`, draws each note as a card. The default, `bar`, draws a bar at the start of each note.',
+    page: 'features/side-annotations',
+  },
+  {
+    name: 'layout',
+    syntax: ['layout="frame"'],
+    description: 'With `annotations="side"`, puts the notes in a column inside the block.',
+    page: 'features/side-annotations',
+  },
+  {
     name: 'footnotes',
     syntax: ['footnotes="sticky"', 'footnotes="static"'],
     description:

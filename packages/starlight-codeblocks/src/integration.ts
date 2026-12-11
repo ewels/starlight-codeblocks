@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ExpressiveCodePlugin } from '@expressive-code/core';
 import type { AstroIntegration } from 'astro';
@@ -7,7 +8,7 @@ import { AstroError } from 'astro/errors';
 import type { MdastPluginEntry } from 'satteri';
 import { dropStalePydocsRegistry } from './adapters/python.ts';
 import { apiCardPageStyles, CARD_CSS_ID } from './api-card-page.ts';
-import { readClientModules } from './client-modules.ts';
+import { packageRoot, readClientModules } from './client-modules.ts';
 import { PLUGIN_PREFIX } from './expressive-code/core.ts';
 import { runtimeFileName, runtimeModules } from './expressive-code/runnable.ts';
 import { proseSwatchStyles, SWATCH_CSS_ID } from './expressive-code/swatches.ts';
@@ -41,12 +42,15 @@ interface IntegrationOptions {
   ecConfigOverride?: { file: string | undefined };
   /** Style and load API cards on links outside code blocks, such as those of starlight-pydocs. */
   apiCardPage?: boolean;
+  /** Give `<Step>` Starlight's `<Icon>`. */
+  starlight?: boolean;
 }
 
 export function codeblocksIntegration({
   options,
   ecConfigOverride,
   apiCardPage = true,
+  starlight = false,
 }: IntegrationOptions): AstroIntegration {
   let refreshDigest = () => false;
   return {
@@ -79,17 +83,18 @@ export function codeblocksIntegration({
         if (list) addMarkdownPlugins(list, mdastPlugins(options, logger), unified);
         const plugins = clientModulePlugins(config.build.assets);
         if (ecConfigOverride) plugins.push(ecConfigPlugin(ecConfigOverride.file));
-        if (options.inlineHighlighting) plugins.push(cssPlugin(INLINE_CSS_ID, inlineStyles));
+        if (starlight) plugins.push(starlightIcon());
+        if (options.inlineHighlighting) plugins.push(virtualModule(INLINE_CSS_ID, inlineStyles));
         // Astro applies `assetsPrefix` only to the build; dev serves the assets under the base.
         const base = (command === 'build' ? jsAssetsPrefix(config.build.assetsPrefix) : undefined) ?? config.base;
         if (options.apiLinks && apiCardPage) {
-          plugins.push(cssPlugin(CARD_CSS_ID, apiCardPageStyles));
+          plugins.push(virtualModule(CARD_CSS_ID, apiCardPageStyles));
           const script = apiCardLoader(base, config.build.assets);
           if (script) injectScript('page', script);
         }
         if (options.swatches !== false && options.swatches.prose) {
           const swatches = options.swatches;
-          plugins.push(cssPlugin(SWATCH_CSS_ID, () => proseSwatchStyles(swatches)));
+          plugins.push(virtualModule(SWATCH_CSS_ID, () => proseSwatchStyles(swatches)));
           const script = swatches.copy && pageLoader('swatches', base, config.build.assets);
           if (script) injectScript('page', script);
         }
@@ -282,8 +287,18 @@ export default { ...user, plugins: [...(user.plugins ?? []), ...plugins] };`
   };
 }
 
+/** Serves `components/icon.ts` with Starlight's `<Icon>`, so that `<Step>` still builds on a site without `codeblocks()`. */
+function starlightIcon(): VitePlugin {
+  const file = join(packageRoot(), 'src', 'components', 'icon.ts').replaceAll('\\', '/');
+  return {
+    name: 'starlight-codeblocks:icon',
+    enforce: 'pre',
+    load: (id) => (id.split('?')[0] === file ? "export { Icon } from '@astrojs/starlight/components';" : undefined),
+  };
+}
+
 /** Theme styles for elements outside code blocks. They need the site engine's themes, so they build on first load. */
-function cssPlugin(id: string, css: () => string): VitePlugin {
+function virtualModule(id: string, css: () => string): VitePlugin {
   return {
     name: `starlight-codeblocks:${id}`,
     resolveId: (source) => (source === id ? `\0${id}` : undefined),

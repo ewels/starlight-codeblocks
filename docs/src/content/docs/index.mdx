@@ -29,6 +29,17 @@ import FeatureCarousel from '../../components/FeatureCarousel.astro';
 
 <FeatureCarousel>
 
+<Feature page="features/inline-callouts">
+
+```js
+const controller = new AbortController();
+// [!callout /signal/] Lets `controller.abort()` cancel the request.
+const res = await fetch(url, { signal: controller.signal });
+const data = await res.json();
+```
+
+</Feature>
+
 <Feature page="features/annotations">
 
 ```yaml title=".github/workflows/test.yml"
@@ -40,6 +51,22 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7 # [!annotate] Installs `uv` and caches its downloads between runs.
       - run: uv run pytest
+```
+
+</Feature>
+
+<Feature page="features/footnotes">
+
+```py title="app.py" apiLinks=false
+from flask import Flask
+
+# [!ref] Creates the application object.
+app = Flask(__name__)
+
+# [!ref] Runs this function for `GET /health`.
+@app.get("/health")
+def health():
+    return {"ok": True}
 ```
 
 </Feature>
@@ -75,36 +102,20 @@ if __name__ == "__main__":
 
 </Feature>
 
-<Feature page="features/footnotes">
-
-```py title="app.py" apiLinks=false
-from flask import Flask
-
-# [!ref] Creates the application object.
-app = Flask(__name__)
-
-# [!ref] Runs this function for `GET /health`.
-@app.get("/health")
-def health():
-    return {"ok": True}
-```
-
-</Feature>
-
-<Feature page="features/inline-callouts">
-
-```js
-const controller = new AbortController();
-// [!callout /signal/] Lets `controller.abort()` cancel the request.
-const res = await fetch(url, { signal: controller.signal });
-const data = await res.json();
-```
-
-</Feature>
-
 <Feature page="features/scrollycoding" tall>
 
 <Scrollycoding>
+
+```js title="server.js"
+import express from 'express';
+
+const app = express();
+app.listen(3000);
+```
+
+<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
+<Step focus="3">Create the app object that holds routes and middleware.</Step>
+<Step focus="4">Start listening on port 3000.</Step>
 
 ```js title="server.js"
 import express from 'express';
@@ -119,11 +130,8 @@ app.get('/health', (req, res) => {
 app.listen(3000);
 ```
 
-<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
-<Step focus="3">Create the app object that holds routes and middleware.</Step>
 <Step focus="4">Parse JSON request bodies before any route sees them.</Step>
 <Step focus="6-8">Answer health checks with a small JSON payload.</Step>
-<Step focus="10">Start listening on port 3000.</Step>
 
 </Scrollycoding>
 

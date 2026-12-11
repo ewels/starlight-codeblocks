@@ -57,7 +57,7 @@ export default function codeblocks(userOptions: CodeblocksOptions = {}): Starlig
         if (ownPlugins) {
           checkEcConfigPlugins(ecConfig.plugins);
           updateConfig({ ...css, ...(keepTabs && { expressiveCode: { ...ec, tabWidth: 0 } }) });
-          addIntegration(codeblocksIntegration({ options }));
+          addIntegration(codeblocksIntegration({ options, starlight: true }));
           return;
         }
 
@@ -69,7 +69,7 @@ export default function codeblocks(userOptions: CodeblocksOptions = {}): Starlig
             plugins: list,
           },
         });
-        addIntegration(codeblocksIntegration({ options, ecConfigOverride: { file: ecConfigFile } }));
+        addIntegration(codeblocksIntegration({ options, ecConfigOverride: { file: ecConfigFile }, starlight: true }));
       },
     },
   };

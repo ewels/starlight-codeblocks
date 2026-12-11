@@ -52,10 +52,14 @@ Each annotated line has a small number, and the note with the same number is in 
 | `annotations="side"` | Code block fence line |
 | `[!annotate] note` | Comment at the end of a line |
 | `codeSide="right"` | Code block fence line |
+| `notes="card"` | Code block fence line |
+| `layout="frame"` | Code block fence line |
 | `startNoteNumber={N}` | Code block fence line |
 | `annotations.style="filled"`, `annotations.style="outline"` | Code block fence line |
 
-Add `annotations="side"` to the fence line (the first line of the code block, with the language) of a block that uses `[!annotate]`. The directive works as on the [annotations](/starlight-codeblocks/features/annotations/) page. The code is in the left column. To put it in the right column, add `codeSide="right"`. `startNoteNumber={N}` numbers the notes from `N`. `annotations.style` sets the style of the numbers for one block, as for [annotations](/starlight-codeblocks/features/annotations/#options).
+Add `annotations="side"` to the fence line (the first line of the code block, with the language) of a block that uses `[!annotate]`. The directive works as on the [annotations](/starlight-codeblocks/features/annotations/) page. The code is in the left column. To put it in the right column, add `codeSide="right"`.
+
+`notes="card"` draws each note as a card. `layout="frame"` puts the notes inside the block. `startNoteNumber={N}` numbers the notes from `N`. `annotations.style` sets the style of the numbers for one block, as for [annotations](/starlight-codeblocks/features/annotations/#options).
 
 ## Examples
 
@@ -74,6 +78,38 @@ log:
 `;
 
 <Example code={right} layout="tabs" />
+
+### Notes as cards
+
+`notes="card"` draws each note as a card, as [scrollycoding](/starlight-codeblocks/features/scrollycoding/) draws its steps:
+
+export const cards = `
+\`\`\`yaml title="config.yml" annotations="side" notes="card"
+server:
+  port: 8080 # [!annotate] The port that the server listens on.
+  host: 0.0.0.0 # [!annotate] Listens on every network interface.
+log:
+  level: info # [!annotate] One of \`debug\`, \`info\`, \`warn\` or \`error\`.
+\`\`\`
+`;
+
+<Example code={cards} layout="tabs" />
+
+### Notes inside the block
+
+`layout="frame"` makes the block as wide as the two columns, and puts the notes in a column inside it:
+
+export const insideFrame = `
+\`\`\`yaml title="config.yml" annotations="side" layout="frame"
+server:
+  port: 8080 # [!annotate] The port that the server listens on.
+  host: 0.0.0.0 # [!annotate] Listens on every network interface.
+log:
+  level: info # [!annotate] One of \`debug\`, \`info\`, \`warn\` or \`error\`.
+\`\`\`
+`;
+
+<Example code={insideFrame} layout="tabs" />
 
 ### The outline style
 
@@ -96,6 +132,7 @@ print(f"Hello, {name}!") # [!annotate] An f-string puts the value of \`name\` in
   - The code and the notes are two columns when the block's container has space for the longest line beside the notes. The plugin measures the lines at build time and gives each block one of three widths: 600, 800 or 1000 px. In a container narrower than that width, such as on a phone, the notes are a numbered list under the block.
   - At 600 px, the code column shows about 42 characters on a line. At 800 px it shows about 66, and at 1000 px about 90. A line with a number needs 3 characters more, and the first line needs 4 more for the copy button.
   - The notes column is at least 12rem wide.
+  - With `layout="frame"`, the code takes 60% of the block and the notes take the other 40%. The block is as tall as the code or the notes, whichever is taller. At 600, 800 and 1000 px, the code column then shows about 38, 53 and 67 characters.
 - Scrolling:
   - The notes column starts level with the top of the block. It sticks below the site header while the block scrolls past.
   - If the notes column is taller than the space below the header, it scrolls with the page instead.
@@ -152,6 +189,7 @@ tableOfContents: false
 - The columns need a container of 600 px or more. Blocks with long lines need a wider container, or a page without a table of contents. Smaller windows and phones get the list under the block.
 - The widths are estimates for Starlight's default code font. A larger code font can make a line scroll in the code column.
 - Lines of more than about 90 characters scroll inside the code column at every width.
+- With `layout="frame"`, a line that is too long for its 60% scrolls with the notes column under it.
 - Each note is next to its number, not next to its line. Notes in the column follow each other from the top of the block.
 
 ## Related

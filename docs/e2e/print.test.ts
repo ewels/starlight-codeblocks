@@ -66,7 +66,7 @@ test('scrollycoding: every step prints in full with its own code, and nothing st
   for (const step of await steps.all()) {
     expect(await css(step, 'opacity')).toBe('1');
     await expect(step.locator('.scb-scrolly-text')).toBeVisible();
-    await expect(step.locator('pre')).toBeVisible();
+    await expect(step.locator('pre[data-language]')).toBeVisible();
     for (const line of await step.locator('.scb-focus-out').all()) {
       expect(await css(line, 'filter')).toBe('none');
     }

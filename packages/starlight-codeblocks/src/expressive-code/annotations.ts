@@ -1,4 +1,9 @@
-import { type ExpressiveCodeLine, PluginStyleSettings, type UnresolvedStyleValue } from '@expressive-code/core';
+import {
+  type ExpressiveCodeLine,
+  PluginStyleSettings,
+  type StyleSettingPath,
+  type UnresolvedStyleValue,
+} from '@expressive-code/core';
 import { h, select } from '@expressive-code/core/hast';
 import { clientJsModules } from '../client-modules.ts';
 import { uiTexts } from '../translations.ts';
@@ -36,10 +41,11 @@ export const SIDE_SIZES = [600, 800, 1000];
 /**
  * The smallest size whose code column shows `chars` characters without scrolling: 8.4 px per character
  * at Starlight's 14 px code font, 34 px of frame padding, and `reserve` px for the gap and the other column.
- * Longer lines get the largest size and scroll.
+ * In the frame layout, the code gets 60% of the block instead. Longer lines get the largest size and scroll.
  */
-export function sideSize(chars: number, reserve = 210) {
-  const need = 34 + reserve + chars * 8.4;
+export function sideSize(chars: number, reserve = 210, frame = false) {
+  const code = 34 + chars * 8.4;
+  const need = frame ? code / 0.6 : code + reserve;
   return SIDE_SIZES.find((w) => w >= need) ?? SIDE_SIZES[SIDE_SIZES.length - 1];
 }
 
@@ -70,6 +76,34 @@ export const breakoutStyles = (
 /** The margin of the grid of `breakoutStyles()` once the container is `width` px wide. */
 export const breakoutMargin = (outset: string, width: number) =>
   `margin-inline: max(0px, min(var(${outset}, 0px), (100% - ${width}px) / 2));`;
+
+/** The look of a side annotation note, which the steps of scrollycoding's `steps="bar"` share. */
+export const noteBarStyles = (
+  cssVar: (path: StyleSettingPath) => string,
+  item: string,
+  active: string,
+  bar: string,
+) => `
+${item} {
+  padding: 6px 10px 6px 12px;
+  border-inline-start: 2px solid ${cssVar('borderColor')};
+  border-radius: ${cssVar('borderRadius')};
+  font-family: ${cssVar('uiFontFamily')};
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+${active} {
+  border-color: ${bar};
+  background: ${cssVar('codeBackground')};
+  color: ${cssVar('codeForeground')};
+}
+${item} code {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.9em;
+}`;
 
 const styleSettings = new PluginStyleSettings({
   defaultValues: {
@@ -188,7 +222,11 @@ ${noteStyleVars(
 .${cls('-num')}, .${cls('-notes')} li { cursor: pointer; }
 .ec-line:is(.${cls('-lit')}, .${cls('-pin')}) .${cls('-num')} { background: var(--scb-anno-active-bg); color: var(--scb-anno-active-fg); }
 ${litLine(`.${cls('-lit')}, .${cls('-pin')}`, 'var(--scb-anno-line)', 'var(--scb-anno-bar)')}
-.${PREFIX}-side { container-type: inline-size; }
+.${PREFIX}-side { container-type: inline-size; --scb-side-head: 0px; }
+/* The height of Expressive Code's editor tab bar. */
+.${PREFIX}-side:has(.frame:is(.has-title, .is-terminal)) {
+  --scb-side-head: calc(${cssVar('uiFontSize')} * ${cssVar('uiLineHeight')} + 2 * (${cssVar('uiPaddingBlock')} + ${cssVar('frames.editorActiveTabIndicatorHeight')}) + ${cssVar('borderWidth')});
+}
 ${breakoutStyles(
   `.${PREFIX}-side-grid`,
   `* > :is(${SIDE_SIZES.slice(1)
@@ -200,22 +238,16 @@ ${breakoutStyles(
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
-  font-family: ${cssVar('uiFontFamily')};
-  font-size: 0.9375rem;
-  line-height: 1.45;
 }
-.${cls('-notes')} li {
-  margin: 0 0 0.625rem;
-  padding: 6px 10px 6px 12px;
-  border-inline-start: 2px solid ${cssVar('borderColor')};
-  border-radius: ${cssVar('borderRadius')};
-  transition: border-color 150ms ease, background-color 150ms ease;
+.${cls('-notes')} li { margin: 0 0 0.625rem; }
+/* Starlight's <Card>, with fallbacks for sites without Starlight. */
+.${PREFIX}-side-cards .${cls('-notes')} li {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sl-color-gray-5, ${cssVar('borderColor')});
+  border-radius: 0;
+  background: var(--sl-color-black, transparent);
 }
-.${cls('-notes')} li:is(.${cls('-on')}, .${cls('-pin')}, :focus-visible) {
-  border-color: var(--scb-anno-bar);
-  background: ${cssVar('codeBackground')};
-  color: ${cssVar('codeForeground')};
-}
+${noteBarStyles(cssVar, `.${cls('-notes')} li`, `.${cls('-notes')} li:is(.${cls('-on')}, .${cls('-pin')}, :focus-visible)`, 'var(--scb-anno-bar)')}
 .${cls('-notes')} li:focus-visible {
   outline: 2px solid ${cssVar('codeblocks.focusRing')};
   outline-offset: 2px;
@@ -224,12 +256,8 @@ ${breakoutStyles(
   margin-inline-end: 5px;
   color: var(--scb-anno-bar);
   font: 600 0.75rem ${cssVar('codeFontFamily')};
-}
-.${cls('-notes')} code {
-  padding: 0 4px;
-  border-radius: 3px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  font-size: 0.9em;
+  /* Centres the digits on the capitals of the text: half the difference of their heights. */
+  vertical-align: 0.07em;
 }
 ${SIDE_SIZES.map(
   (w) => `@container (min-width: ${w}px) {
@@ -247,6 +275,25 @@ ${SIDE_SIZES.map(
     top: calc(var(--sl-nav-height, 0px) + var(--sl-mobile-toc-height, 0px) + 1rem);
     margin: 0;
   }
+  /* The block spans the grid, and the notes sit in a column of its code area. */
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame > .${PREFIX}-side-grid { grid-template-columns: 3fr 2fr; gap: 0; }
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame.${PREFIX}-side-code-right > .${PREFIX}-side-grid { grid-template-columns: 2fr 3fr; }
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame > .${PREFIX}-side-grid > figure {
+    grid-area: 1 / 1 / 2 / -1;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame > .${PREFIX}-side-grid > figure > pre { flex: 1; padding-inline-end: 40%; }
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame.${PREFIX}-side-code-right > .${PREFIX}-side-grid > figure > pre { padding-inline: 40% 0; }
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame .${cls('-notes')} {
+    grid-area: 1 / 2;
+    z-index: 1;
+    margin: calc(var(--scb-side-head) + 0.75rem) 0.75rem 0.75rem;
+  }
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame.${PREFIX}-side-code-right .${cls('-notes')} { grid-area: 1 / 1; }
+  /* At the end of the code column, not over the notes. The margin adds to Expressive Code's inset. */
+  .${PREFIX}-side-${w}.${PREFIX}-side-frame:not(.${PREFIX}-side-code-right) .copy { margin-inline-end: 40%; }
 }`,
 ).join('\n')}
 .${PREFIX}-side-code-right > .${PREFIX}-side-grid { grid-template-columns: minmax(12rem, 1fr) minmax(50%, auto); }
@@ -283,6 +330,20 @@ ${SIDE_SIZES.map(
           warn(
             context,
             `\`codeSide="${codeSide}"\` needs \`annotations="side"\` and must be \`"left"\` or \`"right"\`. The plugin ignores it.`,
+          );
+        }
+        const notesLook = codeBlock.metaOptions.getString('notes');
+        if (notesLook !== undefined && (!side || !['card', 'bar'].includes(notesLook))) {
+          warn(
+            context,
+            `\`notes="${notesLook}"\` needs \`annotations="side"\` and must be \`"card"\` or \`"bar"\`. The plugin ignores it.`,
+          );
+        }
+        const layout = codeBlock.metaOptions.getString('layout');
+        if (layout !== undefined && (!side || layout !== 'frame')) {
+          warn(
+            context,
+            `\`layout="${layout}"\` needs \`annotations="side"\` and must be \`"frame"\`. The plugin ignores it.`,
           );
         }
         const uid = blockUid(context);
@@ -354,11 +415,20 @@ ${SIDE_SIZES.map(
               .getLines()
               .map((line, i) => line.text.length + (numbered.has(line) ? 3 : 0) + (i === 0 ? 4 : 0)),
           ),
+          undefined,
+          layout === 'frame',
         );
         renderData.blockAst = h(
           'div',
           {
-            class: `${PREFIX}-side ${PREFIX}-side-${size}${codeSide === 'right' ? ` ${PREFIX}-side-code-right` : ''} not-content`,
+            class: [
+              `${PREFIX}-side`,
+              `${PREFIX}-side-${size}`,
+              ...(codeSide === 'right' ? [`${PREFIX}-side-code-right`] : []),
+              ...(notesLook === 'card' ? [`${PREFIX}-side-cards`] : []),
+              ...(layout === 'frame' ? [`${PREFIX}-side-frame`] : []),
+              'not-content',
+            ].join(' '),
             dataScbAnnotations: style,
           },
           [h('div', { class: `${PREFIX}-side-grid` }, [renderData.blockAst, notes])],
