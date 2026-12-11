@@ -1,6 +1,7 @@
 import { dismiss, hoverPopovers } from './shared/hover.ts';
 import { anchored, below, EDGE, follow } from './shared/position.ts';
 import { unhide } from './shared/scroll.ts';
+import { rect, viewport } from './shared/zoom.ts';
 
 const END = 'scb-annotation-end';
 const WAIT = 'scb-annotation-wait';
@@ -53,9 +54,10 @@ function open(popover: HTMLElement, button: HTMLElement) {
   return follow(popover, () => {
     popover.classList.add(END);
     if (!css) {
-      const badge = popover.querySelector('.scb-annotation-badge')?.getBoundingClientRect();
-      const box = popover.getBoundingClientRect();
-      const a = button.getBoundingClientRect();
+      const el = popover.querySelector('.scb-annotation-badge');
+      const badge = el && rect(el);
+      const box = rect(popover);
+      const a = rect(button);
       if (badge) {
         const left = box.left + a.left + a.width / 2 - (badge.left + badge.width / 2);
         const top = box.top + a.top + a.height / 2 - (badge.top + badge.height / 2);
@@ -226,7 +228,7 @@ function checkHeight(block: HTMLElement) {
   if (!notes) return;
   block.classList.remove('scb-side-static');
   const top = Number.parseFloat(getComputedStyle(notes).top) || 0;
-  block.classList.toggle('scb-side-static', notes.offsetHeight > innerHeight - top);
+  block.classList.toggle('scb-side-static', notes.offsetHeight > viewport(notes).height - top);
 }
 
 // A block that starts hidden (a code tabs block variant, a closed <details>) is 0px tall until it shows.

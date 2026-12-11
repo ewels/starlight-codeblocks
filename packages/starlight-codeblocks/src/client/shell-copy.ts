@@ -1,4 +1,5 @@
 import { decodeCode, writeClipboard } from './shared/copy.ts';
+import { rect } from './shared/zoom.ts';
 
 const timers = new WeakMap<HTMLElement, number>();
 
@@ -9,7 +10,7 @@ async function click(event: MouseEvent) {
   const live = button.parentElement?.querySelector('[aria-live]');
   const { copy, copied } = JSON.parse(button.dataset.scbTexts ?? '{}');
   // Keeps the width, so that the shorter label does not move the buttons beside it.
-  button.style.minWidth = `${button.getBoundingClientRect().width}px`;
+  button.style.minWidth = `${rect(button).width}px`;
   button.textContent = copied;
   if (live) live.textContent = copied;
   clearTimeout(timers.get(button));

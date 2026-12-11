@@ -1,5 +1,6 @@
 import { MagicMoveRenderer } from '@shikijs/magic-move/renderer';
 import type { KeyedTokensInfo } from '@shikijs/magic-move/types';
+import { rect } from '../client/shared/zoom.ts';
 import type { StepTokens } from './steps.ts';
 
 const S = 'scb-steps';
@@ -68,13 +69,6 @@ interface Place {
 
 // Rows between the lines, such as callouts, hidden lines markers and section summaries.
 const ROWS = ':scope > :not(.ec-line, details), :scope details > :not(.ec-line, details)';
-
-/** `getBoundingClientRect` without the CSS `zoom` of the page, which the styles set here would apply again. */
-function rect(el: Element) {
-  const { x, y, width, height } = el.getBoundingClientRect();
-  const zoom = el.currentCSSZoom || 1;
-  return new DOMRect(x / zoom, y / zoom, width / zoom, height / zoom);
-}
 
 /** Where the lines and rows of a block sit, from the top of its code, with the fade and blur of focus. */
 function places(code: Element) {
