@@ -69,13 +69,20 @@ interface Place {
 // Rows between the lines, such as callouts, hidden lines markers and section summaries.
 const ROWS = ':scope > :not(.ec-line, details), :scope details > :not(.ec-line, details)';
 
+/** `getBoundingClientRect` without the CSS `zoom` of the page, which the styles set here would apply again. */
+function rect(el: Element) {
+  const { x, y, width, height } = el.getBoundingClientRect();
+  const zoom = el.currentCSSZoom || 1;
+  return new DOMRect(x / zoom, y / zoom, width / zoom, height / zoom);
+}
+
 /** Where the lines and rows of a block sit, from the top of its code, with the fade and blur of focus. */
 function places(code: Element) {
-  const top = code.getBoundingClientRect().top;
+  const top = rect(code).top;
   const place = (el: HTMLElement): Place => {
     const style = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    return { el, top: rect.top - top, height: rect.height, opacity: style.opacity, filter: style.filter };
+    const box = rect(el);
+    return { el, top: box.top - top, height: box.height, opacity: style.opacity, filter: style.filter };
   };
   return {
     lines: [...code.querySelectorAll<HTMLElement>(SHOWN)].map(place),
@@ -90,7 +97,7 @@ export function snapshot(group: HTMLElement) {
   const pre = group.querySelector('pre');
   const code = pre?.querySelector('code');
   if (!pre || !code) return;
-  return { group, pre, ...places(code), height: pre.getBoundingClientRect().height };
+  return { group, pre, ...places(code), height: rect(pre).height };
 }
 
 /**
@@ -131,8 +138,8 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
 
   // Code that sticks inside a taller `pre` moves against it as the page scrolls, so the copies go in the code.
   const host = getComputedStyle(code).position === 'sticky' ? code : pre;
-  const origin = host.getBoundingClientRect();
-  const codeRect = code.getBoundingClientRect();
+  const origin = rect(host);
+  const codeRect = rect(code);
   const ghosts = document.createElement('div');
   ghosts.className = `${S}-ghosts`;
   ghosts.setAttribute('aria-hidden', 'true');
@@ -193,7 +200,7 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
     line.addEventListener('animationcancel', clear, { once: true });
   }
 
-  const height = pre.getBoundingClientRect().height;
+  const height = rect(pre).height;
   const resize = Math.abs(old.height - height) > 0.5;
   pre.classList.add(`${S}-animating`);
   host.append(ghosts);
@@ -269,7 +276,7 @@ export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, ol
       } as unknown as KeyedTokensInfo;
     };
     const first = now.lines[0].el.querySelector('.code') ?? now.lines[0].el;
-    const at = first.getBoundingClientRect();
+    const at = rect(first);
     // Wrapped lines hang their indent with a padding and a negative text-indent. Line numbers add a border.
     const { borderLeftWidth, borderTopWidth, paddingLeft, paddingTop, textIndent } = getComputedStyle(first);
     const px = (...values: string[]) => values.reduce((sum, v) => sum + (Number.parseFloat(v) || 0), 0);
