@@ -267,7 +267,8 @@ ${SIDE_SIZES.map((w) => {
     margin-top: 0;
     opacity: 0.38;
   }
-  ${on} .${S}-step.${S}-on { opacity: 1; }
+  ${on} .${S}-step:is(.${S}-on, :focus-visible) { opacity: 1; }
+  ${on} .${S}-step:not(.${S}-on) { cursor: pointer; }
   ${on} .${S}-code > .expressive-code { grid-area: 1 / 1; margin: 0; }
   ${on} .${S}-step > .expressive-code { display: none; }
   ${on} .${S}-spoken {

@@ -117,7 +117,7 @@ with path.open() as fh:  # [!annotate] Opens the file and closes it when the blo
 
 Docs: https://ewels.github.io/starlight-codeblocks/features/scrollycoding/
 
-Use for a walkthrough of a code block in prose steps. On a wide screen, the steps scroll in a column and the block stays in view. The step at the middle of the block sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
+Use for a walkthrough of a code block in prose steps. On a wide screen, the steps scroll in a column and the block stays in view. The step at the middle of the block, or a step that the reader clicks or focuses, sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
 
 | Syntax | Where |
 |---|---|

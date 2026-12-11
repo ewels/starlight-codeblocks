@@ -228,6 +228,7 @@ def total(items, discount=0):
   - On a narrow screen, each step shows its own copy of the block below its text, in the version of that step.
 - Scrolling through the steps:
   - The step that crosses the middle of the block is the active step. It shows at full opacity, and the other steps fade.
+  - Click a step to make it the active step. The page does not scroll. Instead, the block moves level with the step, as far as the space of the `<Scrollycoding>` and the window allow. This also works for a step near the end of the page, which cannot scroll to the middle of the block. When you scroll, the block moves back to its place by the same distance. The step next to the block is then the active step. With a keyboard, move focus to a step with Tab, or press Enter on a focused step. A click on a link in a step, or a selection of its text, does not change the active step.
   - When the active step changes, the block changes its focused and marked lines, with the 250 ms transition of [focus](/starlight-codeblocks/features/focus/).
   - When the active step has a new version of the code, the code moves to the new version as in a [code walkthrough](/starlight-codeblocks/features/code-walkthrough/). Code that is in both versions moves, and new lines fade in with a green tint.
   - The block stays blurred when the mouse cursor is over it, because the mouse cursor often rests there while the reader scrolls. Move keyboard focus into the block to make every line sharp.

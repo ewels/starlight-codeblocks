@@ -136,6 +136,49 @@ test.describe('wide layout', () => {
       await expect(sticky(page).locator('.ec-line').nth(1)).toHaveCSS('transition-duration', '0s');
     }
   });
+
+  test('a click, keyboard focus or Enter makes a step active, and the block moves to it without a scroll', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    // The first block becomes the end of the page.
+    await scrolly(page).evaluate((root) => {
+      let el: Element = root;
+      while (el.parentElement && !el.parentElement.classList.contains('sl-markdown-content')) el = el.parentElement;
+      while (el.nextElementSibling) el.nextElementSibling.remove();
+      for (const e of document.querySelectorAll('footer, .pagination-links')) e.remove();
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    });
+    const last = steps(page).last();
+    const gap = () =>
+      last.evaluate((step) => {
+        const a = step.getBoundingClientRect();
+        const b = step.closest('.scb-scrolly')?.querySelector('.scb-scrolly-code')?.getBoundingClientRect();
+        return Math.abs(a.top + a.height / 2 - ((b?.top ?? 0) + (b?.height ?? 0) / 2));
+      });
+    await expect(steps(page).nth(2)).toHaveClass(/scb-scrolly-on/);
+    const y = await page.evaluate(() => scrollY);
+    const before = await gap();
+    await last.click();
+    await expect(last).toHaveClass(/scb-scrolly-on/);
+    await expect.poll(() => clear(page)).toEqual([10]);
+    await expect.poll(gap).toBeLessThan(2);
+    expect(before).toBeGreaterThan(100);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    // A short scroll moves the block back by as much, not all the way.
+    await page.mouse.wheel(0, -40);
+    await expect.poll(gap).toBeGreaterThan(60);
+    await expect(sticky(page)).not.toHaveCSS('translate', 'none');
+    await page.keyboard.press('Shift+Tab');
+    await expect(steps(page).nth(3)).toBeFocused();
+    await expect(steps(page).nth(3)).toHaveClass(/scb-scrolly-on/);
+    await last.focus();
+    await page.mouse.wheel(0, -400);
+    await expect(steps(page).nth(3)).not.toHaveClass(/scb-scrolly-on/);
+    await expect(sticky(page)).toHaveCSS('translate', 'none');
+    await page.keyboard.press('Enter');
+    await expect(last).toHaveClass(/scb-scrolly-on/);
+  });
 });
 
 test('without JavaScript, the page shows the narrow layout', async ({ browser }) => {
@@ -242,6 +285,35 @@ test.describe('on a page without a table of contents', () => {
     grid: await scrolly(page).locator('.scb-scrolly-grid').boundingBox(),
     code: await sticky(page).isVisible(),
     overflow: await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  });
+
+  test('a clicked step at the end of the page stays active when the page gets shorter', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1600 });
+    await page.goto('./features/scrollycoding/wide/');
+    const spacer = await page.evaluate(() => {
+      const div = document.createElement('div');
+      div.id = 'spacer';
+      div.style.height = '200px';
+      document.querySelector('.sl-markdown-content')?.append(div);
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      return scrollY;
+    });
+    const last = steps(page).last();
+    const gap = () =>
+      last.evaluate((step) => {
+        const a = step.getBoundingClientRect();
+        const b = step.closest('.scb-scrolly')?.querySelector('.scb-scrolly-code')?.getBoundingClientRect();
+        return Math.abs(a.top + a.height / 2 - ((b?.top ?? 0) + (b?.height ?? 0) / 2));
+      });
+    await expect(last).not.toHaveClass(/scb-scrolly-on/);
+    await last.click();
+    await expect(last).toHaveClass(/scb-scrolly-on/);
+    await expect.poll(gap).toBeLessThan(2);
+    // As when a new version of the code is shorter: the end of the page scrolls up.
+    await page.evaluate(() => document.getElementById('spacer')?.remove());
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(spacer);
+    await expect.poll(gap).toBeLessThan(2);
+    await expect(last).toHaveClass(/scb-scrolly-on/);
   });
 
   test('a block with long lines spreads evenly, and keeps to the content column when the window is too narrow', async ({

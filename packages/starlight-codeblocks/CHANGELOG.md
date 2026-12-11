@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Scrollycoding: a click, Enter or keyboard focus on a step makes it active, also a step that cannot scroll to the block ([#51](https://github.com/ewels/starlight-codeblocks/pull/51))
+
 ## 1.5.0
 
 - Split diff: new feature, a switch between unified and side-by-side views of a diff ([#37](https://github.com/ewels/starlight-codeblocks/pull/37))

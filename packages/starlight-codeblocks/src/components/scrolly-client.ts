@@ -51,7 +51,9 @@ function setup(root: HTMLElement) {
   // The active step is the one at the middle of the sticky block (or of the window, in the narrow layout), or
   // the nearest one. Reading the positions on each scroll also catches jumps, such as the End key or an anchor.
   const code = root.querySelector<HTMLElement>(`.${S}-code`);
+  const grid = root.querySelector<HTMLElement>(`.${S}-grid`);
   let line = 0;
+  let stuck = 0;
   let frame = 0;
   // A view transition removes the root, but not its window listeners.
   const listening = new AbortController();
@@ -59,14 +61,43 @@ function setup(root: HTMLElement) {
     if (!root.isConnected) listening.abort();
     return listening.signal.aborted;
   };
+  // A step that the reader picks stays active until the page scrolls. The block moves level with it instead of the
+  // page, as far as the scrollycoding and the window allow: a step near the end of the page may never reach the
+  // line. Each scroll then moves the block back by the same distance, and the line moves with the block.
+  let pinned: HTMLElement | undefined;
+  let moved = 0;
+  let lastY = 0;
+  const place = (offset: number, smooth: boolean) => {
+    offset = Math.round(offset);
+    if (!code || offset === moved) return;
+    code.style.transition = smooth ? '' : 'none';
+    code.style.translate = offset ? `0 ${offset}px` : '';
+    moved = offset;
+  };
+  const away = (step: HTMLElement) => {
+    const { top, bottom } = step.getBoundingClientRect();
+    const at = line + moved;
+    return Math.max(top - at, at - bottom, 0);
+  };
   const pick = () => {
     frame = 0;
     if (gone()) return;
+    const scrolled = Math.abs(scrollY - lastY);
+    // A page that gets shorter, such as when a new version of the code is shorter, scrolls up at its end.
+    const shrunk = scrollY < lastY && scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
+    lastY = scrollY;
+    if (scrolled >= 1 && !shrunk) {
+      pinned = undefined;
+      place(moved > 0 ? Math.max(0, moved - scrolled) : Math.min(0, moved + scrolled), false);
+    }
+    if (pinned) {
+      level(pinned);
+      return;
+    }
     let best: HTMLElement | undefined;
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const step of steps) {
-      const { top, bottom } = step.getBoundingClientRect();
-      const distance = Math.max(top - line, line - bottom, 0);
+      const distance = away(step);
       if (distance < bestDistance) [best, bestDistance] = [step, distance];
     }
     if (best && !best.classList.contains(`${S}-on`)) void show(best);
@@ -74,11 +105,37 @@ function setup(root: HTMLElement) {
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(pick);
   };
+  const activate = (step: HTMLElement) => {
+    pinned = step;
+    lastY = scrollY;
+    if (!step.classList.contains(`${S}-on`)) void show(step);
+    level(step);
+  };
+  function level(step: HTMLElement) {
+    if (!code || !grid) return;
+    const box = code.getBoundingClientRect();
+    const [top, bottom] = [box.top - moved, box.bottom - moved];
+    const area = grid.getBoundingClientRect();
+    const { top: stepTop, height } = step.getBoundingClientRect();
+    const want = stepTop + height / 2 - (top + line - stuck);
+    place(
+      want > 0
+        ? Math.max(0, Math.min(want, Math.min(area.bottom, innerHeight) - bottom))
+        : Math.min(0, Math.max(want, Math.max(area.top, stuck) - top)),
+      true,
+    );
+  }
+  const wide = () => (code?.offsetHeight ?? 0) > 0;
   const measure = () => {
     if (gone()) return;
     const height = code?.offsetHeight ?? 0;
+    for (const step of steps) {
+      if (height) step.tabIndex = 0;
+      else step.removeAttribute('tabindex');
+    }
     const top = code && height ? Number.parseFloat(getComputedStyle(code).top) || 0 : 0;
     line = Math.round(height ? Math.min(top + height / 2, (top + innerHeight) / 2) : innerHeight / 2);
+    stuck = top;
     root.style.setProperty('--scb-scrolly-line', `${line}px`);
     root.style.setProperty('--scb-scrolly-lead', `${line - top}px`);
     root.style.setProperty('--scb-scrolly-height', `${height}px`);
@@ -99,11 +156,10 @@ function setup(root: HTMLElement) {
   const reveal = (el: Element) => {
     const own = steps.findIndex((step) => step.contains(el));
     const v = versions.findIndex((group) => group.contains(el));
-    const wide = (code?.offsetHeight ?? 0) > 0;
-    if (moving || (wide ? own < 0 && v === version : own >= 0)) return;
+    if (moving || (wide() ? own < 0 && v === version : own >= 0)) return;
     const step = steps[own >= 0 ? own : steps.findIndex((s) => Number(s.dataset.scbVersion ?? 0) === v)];
     if (!step) return;
-    const visible = wide ? versions[Number(step.dataset.scbVersion ?? 0)] : step;
+    const visible = wide() ? versions[Number(step.dataset.scbVersion ?? 0)] : step;
     const from = el.closest('[data-scb-permalinks]')?.id;
     const to = visible?.querySelector('[data-scb-permalinks]')?.id;
     if (from && to && from !== to && location.hash.startsWith(`#${from}-L`)) {
@@ -112,7 +168,7 @@ function setup(root: HTMLElement) {
       dispatchEvent(new HashChangeEvent('hashchange'));
       moving = false;
     }
-    if (!wide) return;
+    if (!wide()) return;
     void show(step);
     // After the permalinks script scrolls to the line, which in the sticky column need not reach the step.
     requestAnimationFrame(() =>
@@ -120,6 +176,25 @@ function setup(root: HTMLElement) {
     );
   };
   root.addEventListener('beforematch', (event) => reveal(event.target as Element), true);
+
+  const stepOf = (event: Event) => {
+    const target = event.target as Element;
+    const step = steps.find((s) => s.contains(target));
+    return step && wide() && !target.closest('a, button, input, select, textarea, summary, label') ? step : undefined;
+  };
+  root.addEventListener('click', (event) => {
+    const step = stepOf(event);
+    if (step && getSelection()?.isCollapsed !== false) activate(step);
+  });
+  root.addEventListener('keydown', (event) => {
+    const step = stepOf(event);
+    if (event.key === 'Enter' && step === event.target) activate(step);
+  });
+  // Not from a mouse, which also focuses a link that it clicks.
+  root.addEventListener('focusin', (event) => {
+    const step = steps.find((s) => s.contains(event.target as Element));
+    if (step && wide() && (event.target as Element).matches(':focus-visible')) activate(step);
+  });
   // A permalink can target a line before this script is ready.
   const target = root.querySelector('.scb-permalink-target');
   if (target) reveal(target);
