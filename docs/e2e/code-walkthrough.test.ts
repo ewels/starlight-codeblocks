@@ -87,12 +87,12 @@ test('Tab and the arrow keys, Next, Previous and the numbered steps move between
   await expect(current(page).getByRole('button', { name: 'Step 3: Add a health route' })).toBeFocused();
 });
 
-test('animates the tokens in the theme colours with a green tint on new lines, or changes at once under reduced motion, and copies the new step', {
+test('slides the lines that stay, fades in new lines with a green tint, or changes at once under reduced motion, and copies the new step', {
   tag: '@motion',
 }, async ({ page }) => {
-  const final = await css(current(page).locator('.ec-line span', { hasText: /^listen$/ }), 'color');
   await current(page).getByRole('button', { name: 'Next' }).click();
-  const anim = current(page).locator('.scb-steps-anim');
+  const anim = current(page).locator('pre.scb-steps-animating');
+  const listen = current(page).locator('.ec-line', { hasText: 'app.listen(3000);' });
   const line = current(page).locator('.ec-line', { hasText: 'app.use(express.json());' });
   const tint = current(page).locator('.ec-line.scb-steps-new');
   if (reduced()) {
@@ -100,15 +100,13 @@ test('animates the tokens in the theme colours with a green tint on new lines, o
     await expect(tint).toHaveCount(0);
     await expect(line).not.toHaveClass(/scb-steps-new/);
   } else {
-    const token = anim.locator('.shiki-magic-move-item', { hasText: /^listen$/ });
-    const delays = await anim.evaluate((box) =>
-      [...box.querySelectorAll('.shiki-magic-move-move, .shiki-magic-move-enter-active')].map(
-        (e) => getComputedStyle(e).transitionDelay,
-      ),
+    // The real line that stays slides down from its old place, with its own text.
+    const moves = await listen.evaluate((el) =>
+      el.getAnimations().flatMap((a) => ((a.effect as KeyframeEffect).getKeyframes()[0]?.transform as string) ?? []),
     );
-    // New tokens fade in while the others move.
-    expect(new Set(delays)).toEqual(new Set(['0s']));
-    // Only the added line of step 2 is new, and the real line carries the tint while the tokens move over it.
+    expect(moves.some((t) => /^translateY\(-/.test(t))).toBe(true);
+    await expect(listen.locator('.code')).toBeVisible();
+    // Only the added line of step 2 is new, and it carries the tint as it fades in.
     await expect(tint).toHaveCount(1);
     await expect(tint).toContainText('app.use(express.json());');
     const { colour, name, duration, delay } = await tint.evaluate((el) => {
@@ -135,7 +133,6 @@ test('animates the tokens in the theme colours with a green tint on new lines, o
     expect(g).toBeGreaterThan(Math.max(r, b));
     expect(a).toBeGreaterThan(0);
     expect(a).toBeLessThanOrEqual(0.3 * 255 + 1);
-    await expect(token).toHaveCSS('color', final);
     await expect(anim).toHaveCount(0);
     await expect(line).not.toHaveClass(/scb-steps-new/, { timeout: 2000 });
   }

@@ -185,15 +185,15 @@ test.describe('versions of the code', () => {
     await expect(steps(page, 2).nth(2)).toHaveClass(/scb-scrolly-on/);
     await expect(lines(page)).toHaveCount(4);
     if (!reduced()) {
-      await expect(sticky(page, 2).locator('.scb-steps-anim')).toBeAttached();
+      await expect(sticky(page, 2).locator('pre.scb-steps-animating')).toBeAttached();
     }
-    await expect(sticky(page, 2).locator('.scb-steps-anim')).toHaveCount(0);
+    await expect(sticky(page, 2).locator('pre.scb-steps-animating')).toHaveCount(0);
     await expect.poll(() => sharp(page)).toEqual([2]);
     await centre(page, 2, 1);
     await expect(lines(page)).toHaveCount(3);
     await expect.poll(() => sharp(page)).toEqual([3]);
     // Keyboard focus in the sticky block moves to the new version.
-    await expect(sticky(page, 2).locator('.scb-steps-anim')).toHaveCount(0);
+    await expect(sticky(page, 2).locator('pre.scb-steps-animating')).toHaveCount(0);
     await sticky(page, 2).locator('.scb-scrolly-current pre > code').focus();
     await centre(page, 2, 2);
     await expect(steps(page, 2).nth(2)).toHaveClass(/scb-scrolly-on/);

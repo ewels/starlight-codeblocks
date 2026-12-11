@@ -107,8 +107,10 @@ export function pluginWalkthrough(): CodeblocksPlugin {
 }
 .${S}-animating { position: relative; }
 /* The text only: \`.code\` draws the gutter border. */
-.${S}-animating > code .code { color: transparent; }
-.${S}-animating > code .code * { visibility: hidden; }
+.${S}-morph > .code { color: transparent; }
+.${S}-morph > .code * { visibility: hidden; }
+.${S}-ghosts { position: absolute; pointer-events: none; }
+.${S}-ghosts > * { position: absolute; inset-inline: 0; margin: 0; }
 .${S}-anim {
   position: absolute;
   bottom: 0;
