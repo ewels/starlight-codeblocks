@@ -42,7 +42,7 @@ function setup(root: HTMLElement) {
       target?.focus({ preventScroll: true });
       // The animation hides the text of a changed line, which would drop focus from a link in it.
       const hides = target?.closest('pre > code .code');
-      if (motion && old && !hides) stop = motion.animate(group, tokens[from], tokens[v], old);
+      if (motion && old && !hides) stop = motion.animate(group, tokens[from], tokens[v], old, () => stale && measure());
     }
     const focus = list(step.dataset.scbFocus);
     const mark = list(step.dataset.scbMark);
@@ -141,9 +141,13 @@ function setup(root: HTMLElement) {
     );
   }
   const wide = () => (code?.offsetHeight ?? 0) > 0;
-  const measure = () => {
-    // A new version grows from the old height, which would move the line and pick the old version again.
-    if (gone() || code?.querySelector('pre.scb-steps-animating')) return;
+  let stale = false;
+  function measure() {
+    if (gone()) return;
+    // A new version grows from the old height, which would move the line and pick the old version again. The end
+    // of the animation measures again.
+    stale = !!code?.querySelector('pre.scb-steps-animating');
+    if (stale) return;
     const visible = code?.offsetHeight ?? 0;
     const height = tall && visible ? Math.max(...codes.map((c) => c.offsetHeight)) : visible;
     if (!height) {
@@ -156,15 +160,13 @@ function setup(root: HTMLElement) {
     }
     const sticky = tall ? codes[0] : code;
     const top = sticky && height ? Number.parseFloat(getComputedStyle(sticky).top) || 0 : 0;
-    const head = root.querySelector<HTMLElement>(`.${S}-code figcaption`)?.offsetHeight ?? 0;
-    root.style.setProperty('--scb-scrolly-head', `${head}px`);
     line = Math.round(height ? Math.min(top + height / 2, (top + innerHeight) / 2) : innerHeight / 2);
     stuck = top;
     root.style.setProperty('--scb-scrolly-line', `${line}px`);
     root.style.setProperty('--scb-scrolly-lead', `${line - top}px`);
     root.style.setProperty('--scb-scrolly-height', `${height}px`);
     schedule();
-  };
+  }
   if (code) {
     const observer = new ResizeObserver(measure);
     observer.observe(code);

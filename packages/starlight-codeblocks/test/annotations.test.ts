@@ -101,6 +101,14 @@ test('notes="card" and layout="frame" mark side annotations, and warn without an
   expect(popover.warnings.join('\n')).toContain('needs `annotations="side"`');
 });
 
+test('layout="frame" picks the width from the 60% of the block that the code gets', async () => {
+  const line = `x = ${'1'.repeat(29)}  # [!annotate] Note`;
+  const plain = await render(block('py annotations="side"', line));
+  expect(plain.html).toContain('class="scb-side scb-side-600 not-content"');
+  const frame = await render(block('py annotations="side" layout="frame"', line));
+  expect(frame.html).toContain('class="scb-side scb-side-800 scb-side-frame not-content"');
+});
+
 test('is filled by default, outlined with the style option, and a block can set its own with annotations.style', async () => {
   const md = (attr: string) => block(`js ${attr}`, 'a() // [!annotate] Note');
   expect((await render(md(''))).html).toContain('data-scb-annotations="filled"');

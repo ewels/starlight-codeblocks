@@ -240,7 +240,7 @@ export function scrollycoding(
   }
   const className = [
     S,
-    `${S}-${sideSize(longestLine(versions), 22 + 192)}`,
+    `${S}-${sideSize(longestLine(versions), 22 + 192, layout === 'frame')}`,
     ...(codeSide === 'left' ? [`${S}-code-left`] : []),
     ...(layout ? [`${S}-layout-${layout}`] : []),
     ...(look === 'bar' ? [`${S}-bars`] : []),
@@ -273,17 +273,31 @@ const THEMED: StyleSettingPath[] = [
   'codeForeground',
   'codeblocks.accent',
 ];
+const HEAD: StyleSettingPath[] = [
+  'uiFontSize',
+  'uiLineHeight',
+  'uiPaddingBlock',
+  'frames.editorActiveTabIndicatorHeight',
+  'borderWidth',
+];
 
 /**
- * The theme variables that the bars of `steps="bar"` read. The steps are outside the block, which declares them only
- * for itself.
+ * The theme variables that the bars of `steps="bar"` and the steps of `layout="frame"` read. The steps are outside
+ * the block, which declares them only for itself.
  */
 export function scrollyThemeStyles(variants = styleVariants()) {
   return themedCss((index) => {
     const declared = variants[index]?.cssVarDeclarations;
-    const lines = THEMED.map(getCssVarName).map((name) => `  ${name}: ${declared?.get(name)};`);
+    const vars = (paths: StyleSettingPath[]) =>
+      paths
+        .map(getCssVarName)
+        .map((name) => `  ${name}: ${declared?.get(name)};`)
+        .join('\n');
     return `.${S}-bars {
-${lines.join('\n')}
+${vars(THEMED)}
+}
+.${S}-layout-frame {
+${vars(HEAD)}
 }`;
   }, variants);
 }
@@ -291,6 +305,10 @@ ${lines.join('\n')}
 /** The styles of the two-column layout, for each width that a block can need. */
 export const scrollyStyles = `
 ${breakoutStyles(`.${S}-grid`, `:is(${WIDE})`, `--${S}-outset`)}
+/* The height of Expressive Code's editor tab bar, as for side annotations. */
+.${S}-layout-frame:has(.${S}-code .frame:is(.has-title, .is-terminal)) {
+  --${S}-head: calc(${themeVar('uiFontSize')} * ${themeVar('uiLineHeight')} + 2 * (${themeVar('uiPaddingBlock')} + ${themeVar('frames.editorActiveTabIndicatorHeight')}) + ${themeVar('borderWidth')});
+}
 @media screen and (scripting: enabled) {
 ${SIDE_SIZES.map((w) => {
   const on = `.${S}-${w}[data-scb-scrolly]`;
@@ -324,6 +342,8 @@ ${SIDE_SIZES.map((w) => {
   ${on}.${S}-bars .${S}-step:not(:first-child) { margin-top: var(--${S}-gap, 0.625rem); }
   ${on}.${S}-bars .${S}-text { border: 0; background: none; }
   ${noteBarStyles(themeVar, `${on}.${S}-bars .${S}-text`, `${on}.${S}-bars .${S}-on .${S}-text`, themeVar('codeblocks.accent'))}
+  /* On the background of the code, which follows the code theme, not the site theme. */
+  ${on}.${S}-bars .${S}-on .${S}-title { color: inherit; }
   ${on} .${S}-step:not(.${S}-on) { cursor: pointer; }
   ${on} .${S}-code > .expressive-code { grid-area: 1 / 1; margin: 0; }
   ${on} .${S}-step > .expressive-code { display: none; }

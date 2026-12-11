@@ -1,5 +1,5 @@
 ---
-import { Icon } from 'virtual:starlight-codeblocks/icon';
+import { Icon } from './icon.ts';
 
 interface Props {
   /** The lines to focus in this step, as a range such as `6-8`. */
@@ -14,7 +14,7 @@ interface Props {
 
 const { focus, mark, title, icon } = Astro.props;
 if (icon && !title) throw new Error(`<Step icon="${icon}"> in <Scrollycoding>: an icon needs a title.`);
-if (icon && !Icon) throw new Error(`<Step icon="${icon}"> in <Scrollycoding>: icons need Starlight.`);
+if (icon && !Icon) throw new Error(`<Step icon="${icon}"> in <Scrollycoding>: icons need Starlight and the codeblocks() plugin.`);
 ---
 
 <div class="scb-scrolly-step" data-focus={focus} data-mark={mark}>

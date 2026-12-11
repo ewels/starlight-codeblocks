@@ -132,7 +132,7 @@ print(f"Hello, {name}!") # [!annotate] An f-string puts the value of \`name\` in
   - The code and the notes are two columns when the block's container has space for the longest line beside the notes. The plugin measures the lines at build time and gives each block one of three widths: 600, 800 or 1000 px. In a container narrower than that width, such as on a phone, the notes are a numbered list under the block.
   - At 600 px, the code column shows about 42 characters on a line. At 800 px it shows about 66, and at 1000 px about 90. A line with a number needs 3 characters more, and the first line needs 4 more for the copy button.
   - The notes column is at least 12rem wide.
-  - With `layout="frame"`, the code takes 60% of the block and the notes take the other 40%. The block is as tall as the code or the notes, whichever is taller.
+  - With `layout="frame"`, the code takes 60% of the block and the notes take the other 40%. The block is as tall as the code or the notes, whichever is taller. At 600, 800 and 1000 px, the code column then shows about 38, 53 and 67 characters.
 - Scrolling:
   - The notes column starts level with the top of the block. It sticks below the site header while the block scrolls past.
   - If the notes column is taller than the space below the header, it scrolls with the page instead.

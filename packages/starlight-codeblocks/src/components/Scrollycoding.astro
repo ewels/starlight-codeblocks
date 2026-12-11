@@ -22,6 +22,9 @@ if (steps !== undefined && steps !== 'card' && steps !== 'bar') {
 if (layout !== undefined && layout !== 'frame') {
   throw new Error(`<Scrollycoding layout="${layout}">: layout must be "frame".`);
 }
+if (gap !== undefined && !/^(0|\d*\.?\d+([a-z]+|%))$/i.test(String(gap))) {
+  throw new Error(`<Scrollycoding gap="${gap}">: gap must be a CSS length, such as "2rem".`);
+}
 if (codeSide !== undefined && codeSide !== 'left' && codeSide !== 'right') {
   throw new Error(`<Scrollycoding codeSide="${codeSide}">: codeSide must be "left" or "right".`);
 }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ExpressiveCodePlugin } from '@expressive-code/core';
 import type { AstroIntegration } from 'astro';
@@ -7,7 +8,7 @@ import { AstroError } from 'astro/errors';
 import type { MdastPluginEntry } from 'satteri';
 import { dropStalePydocsRegistry } from './adapters/python.ts';
 import { apiCardPageStyles, CARD_CSS_ID } from './api-card-page.ts';
-import { readClientModules } from './client-modules.ts';
+import { packageRoot, readClientModules } from './client-modules.ts';
 import { PLUGIN_PREFIX } from './expressive-code/core.ts';
 import { runtimeFileName, runtimeModules } from './expressive-code/runnable.ts';
 import { proseSwatchStyles, SWATCH_CSS_ID } from './expressive-code/swatches.ts';
@@ -33,7 +34,6 @@ type VitePlugin = {
 };
 
 const EC_CONFIG = 'virtual:astro-expressive-code/ec-config';
-const ICON_ID = 'virtual:starlight-codeblocks/icon';
 const EC_CONFIG_OVERRIDE = '\0starlight-codeblocks:ec-config';
 
 interface IntegrationOptions {
@@ -83,11 +83,7 @@ export function codeblocksIntegration({
         if (list) addMarkdownPlugins(list, mdastPlugins(options, logger), unified);
         const plugins = clientModulePlugins(config.build.assets);
         if (ecConfigOverride) plugins.push(ecConfigPlugin(ecConfigOverride.file));
-        plugins.push(
-          virtualModule(ICON_ID, () =>
-            starlight ? "export { Icon } from '@astrojs/starlight/components';" : 'export const Icon = undefined;',
-          ),
-        );
+        if (starlight) plugins.push(starlightIcon());
         if (options.inlineHighlighting) plugins.push(virtualModule(INLINE_CSS_ID, inlineStyles));
         // Astro applies `assetsPrefix` only to the build; dev serves the assets under the base.
         const base = (command === 'build' ? jsAssetsPrefix(config.build.assetsPrefix) : undefined) ?? config.base;
@@ -288,6 +284,16 @@ function ecConfigPlugin(file: string | undefined): VitePlugin {
 const { plugins } = globalThis[Symbol.for('starlight-codeblocks')];
 export default { ...user, plugins: [...(user.plugins ?? []), ...plugins] };`
         : undefined,
+  };
+}
+
+/** Serves `components/icon.ts` with Starlight's `<Icon>`, so that `<Step>` still builds on a site without `codeblocks()`. */
+function starlightIcon(): VitePlugin {
+  const file = join(packageRoot(), 'src', 'components', 'icon.ts').replaceAll('\\', '/');
+  return {
+    name: 'starlight-codeblocks:icon',
+    enforce: 'pre',
+    load: (id) => (id.split('?')[0] === file ? "export { Icon } from '@astrojs/starlight/components';" : undefined),
   };
 }
 

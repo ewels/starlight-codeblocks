@@ -312,6 +312,13 @@ test('with layout="frame", the code sticks inside a frame as tall as the steps, 
     sticky(page, 3).locator('.scb-scrolly-current figure').boundingBox(),
   ]);
   expect(Math.abs((frame?.height ?? 0) - (grid?.height ?? 0))).toBeLessThan(1);
+  // The steps start 1rem below the title bar, from CSS alone, so they do not move when the script runs.
+  const { pad, head } = await scrolly(page, 3).evaluate((root) => ({
+    pad: Number.parseFloat(getComputedStyle(root.querySelector('.scb-scrolly-steps') as Element).paddingTop),
+    head: (root.querySelector('.scb-scrolly-current figcaption') as HTMLElement).offsetHeight,
+  }));
+  expect(head).toBeGreaterThan(0);
+  expect(Math.abs(pad - 16 - head)).toBeLessThan(1.5);
   await centre(page, 3, 1);
   await expect(steps(page, 3).nth(1)).toHaveClass(/scb-scrolly-on/);
   await expect.poll(() => clear(page, 3)).toEqual([3]);
@@ -320,6 +327,35 @@ test('with layout="frame", the code sticks inside a frame as tall as the steps, 
     () => Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--sl-nav-height')) * 16,
   );
   expect((await code.boundingBox())?.y).toBeGreaterThanOrEqual(nav);
+});
+
+test('with layout="frame", a new version animates on the stuck code while the page scrolls', async ({ page }) => {
+  test.skip(phone(), 'The two columns need 600 px.');
+  const n = await page
+    .locator('.scb-scrolly')
+    .evaluateAll((all) =>
+      all.findIndex(
+        (r) => r.classList.contains('scb-scrolly-layout-frame') && r.querySelector('[data-scb-version="1"]'),
+      ),
+    );
+  expect(n).toBeGreaterThanOrEqual(0);
+  const k = await steps(page, n).evaluateAll((all) =>
+    all.findIndex((s) => (s as HTMLElement).dataset.scbVersion === '1'),
+  );
+  await centre(page, n, k - 1);
+  await expect(sticky(page, n).locator('pre.scb-steps-animating')).toHaveCount(0);
+  await centre(page, n, k);
+  const ghosts = sticky(page, n).locator('.scb-scrolly-current pre > code > .scb-steps-ghosts');
+  await expect(ghosts).toBeAttached();
+  const drift = await ghosts.evaluate(async (g) => {
+    const code = g.parentElement as HTMLElement;
+    const offset = () => g.getBoundingClientRect().top - code.getBoundingClientRect().top;
+    const before = offset();
+    scrollBy({ top: 10, behavior: 'instant' });
+    await new Promise(requestAnimationFrame);
+    return offset() - before;
+  });
+  expect(Math.abs(drift)).toBeLessThan(1);
 });
 
 test.describe('on a page without a table of contents', () => {

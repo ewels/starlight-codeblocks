@@ -41,10 +41,11 @@ export const SIDE_SIZES = [600, 800, 1000];
 /**
  * The smallest size whose code column shows `chars` characters without scrolling: 8.4 px per character
  * at Starlight's 14 px code font, 34 px of frame padding, and `reserve` px for the gap and the other column.
- * Longer lines get the largest size and scroll.
+ * In the frame layout, the code gets 60% of the block instead. Longer lines get the largest size and scroll.
  */
-export function sideSize(chars: number, reserve = 210) {
-  const need = 34 + reserve + chars * 8.4;
+export function sideSize(chars: number, reserve = 210, frame = false) {
+  const code = 34 + chars * 8.4;
+  const need = frame ? code / 0.6 : code + reserve;
   return SIDE_SIZES.find((w) => w >= need) ?? SIDE_SIZES[SIDE_SIZES.length - 1];
 }
 
@@ -414,6 +415,8 @@ ${SIDE_SIZES.map(
               .getLines()
               .map((line, i) => line.text.length + (numbered.has(line) ? 3 : 0) + (i === 0 ? 4 : 0)),
           ),
+          undefined,
+          layout === 'frame',
         );
         renderData.blockAst = h(
           'div',

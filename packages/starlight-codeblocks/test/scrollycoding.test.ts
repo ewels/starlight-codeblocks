@@ -3,7 +3,7 @@ import { selectAll } from '@expressive-code/core/hast';
 import { ExpressiveCode } from 'expressive-code';
 import { fromHtml } from 'hast-util-from-html';
 import { expect, test } from 'vitest';
-import { scrollycoding, scrollyThemeStyles } from '../src/components/scrolly.ts';
+import { scrollycoding, scrollyStyles, scrollyThemeStyles } from '../src/components/scrolly.ts';
 import { pluginCodeblocks } from '../src/expressive-code/index.ts';
 import { render } from './render.ts';
 
@@ -206,6 +206,23 @@ test('layout="frame" marks the component for the tall frame', async () => {
     /^<div class="scb-scrolly scb-scrolly-\d+ scb-scrolly-layout-frame"/,
   );
   expect(scrollycoding([html, steps[0]].join('\n'))).not.toContain('scb-scrolly-layout-frame');
+});
+
+test('layout="frame" picks the width from the 60% of the block that the code gets', async () => {
+  const { html } = await render(['```js', `const x = ${'1'.repeat(40)};`, '```'].join('\n'));
+  expect(scrollycoding([html, steps[0]].join('\n'))).toMatch(/^<div class="scb-scrolly scb-scrolly-800"/);
+  expect(scrollycoding([html, steps[0]].join('\n'), { layout: 'frame' })).toMatch(
+    /^<div class="scb-scrolly scb-scrolly-1000 scb-scrolly-layout-frame"/,
+  );
+});
+
+test('the steps of layout="frame" get the theme variables for the height of the title bar', () => {
+  const variants = new ExpressiveCode({ plugins: pluginCodeblocks() }).styleVariants;
+  const size = getCssVarName('uiFontSize');
+  expect(scrollyThemeStyles(variants)).toMatch(
+    new RegExp(`\\.scb-scrolly-layout-frame \\{[^}]*${size}: ${variants[0].cssVarDeclarations.get(size)};`),
+  );
+  expect(scrollyStyles).toContain(`--scb-scrolly-head: calc(var(${size}) * `);
 });
 
 test('steps="bar" marks the component for steps drawn as bars', async () => {
