@@ -150,7 +150,28 @@ async function click(event: MouseEvent) {
   const figure = button?.closest<HTMLElement>('[data-scb-runnable]');
   // aria-disabled, not disabled, so that the button keeps the keyboard focus.
   if (!button || !figure || button.getAttribute('aria-disabled') === 'true') return;
-  await start(figure);
+  if (figure.hasAttribute('data-scb-run-shown')) hide(figure);
+  else await start(figure);
+}
+
+// Only the name changes: aria-expanded would read "collapsed" on a button that starts a run.
+function label(figure: HTMLElement, shown: boolean) {
+  figure.toggleAttribute('data-scb-run-shown', shown);
+  // The start button hides with the code area, so it never reads Hide output.
+  for (const b of figure.querySelectorAll<HTMLElement>('.scb-run:not(.scb-run-start)')) {
+    const t = texts(b);
+    b.textContent = (shown ? t.hide : t.run) ?? b.textContent;
+  }
+}
+
+/** Takes the block back to how it was before the first run. */
+function hide(figure: HTMLElement) {
+  const panel = figure.querySelector<HTMLElement>('.scb-run-output');
+  panel?.replaceChildren();
+  if (panel) syncScroll(panel);
+  figure.removeAttribute('data-scb-run-started');
+  figure.querySelector('.scb-run-start')?.classList.remove('scb-run-fading');
+  label(figure, false);
 }
 
 async function start(figure: HTMLElement) {
@@ -178,10 +199,8 @@ async function start(figure: HTMLElement) {
     await run(figure, panel);
     syncScroll(panel);
   } finally {
-    for (const b of buttons) {
-      b.removeAttribute('aria-disabled');
-      b.textContent = b.dataset.scbRunAgain ?? b.textContent;
-    }
+    for (const b of buttons) b.removeAttribute('aria-disabled');
+    label(figure, true);
   }
 }
 

@@ -45,7 +45,7 @@ export default {
   'playgrounds.rust': 'Abrir no Rust Playground',
   'playgrounds.newTab': '(abre em uma nova aba)',
   'runnable.run': 'Executar código',
-  'runnable.again': 'Executar novamente',
+  'runnable.hide': 'Ocultar a saída',
   'runnable.output': 'Saída',
   'runnable.running': 'Executando…',
   'runnable.loading': 'Carregando o ambiente de execução {{language}}…',

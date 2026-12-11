@@ -37,7 +37,7 @@ export default {
   'playgrounds.rust': 'Buka di Rust Playground',
   'playgrounds.newTab': '(terbuka di tab baru)',
   'runnable.run': 'Jalankan kode',
-  'runnable.again': 'Jalankan lagi',
+  'runnable.hide': 'Sembunyikan keluaran',
   'runnable.output': 'Keluaran',
   'runnable.running': 'Menjalankan…',
   'runnable.loading': 'Memuat runtime {{language}}…',

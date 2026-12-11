@@ -52,7 +52,7 @@ export const uiStrings = {
   'playgrounds.rust': 'Open in Rust Playground',
   'playgrounds.newTab': '(opens in a new tab)',
   'runnable.run': 'Run code',
-  'runnable.again': 'Run again',
+  'runnable.hide': 'Hide output',
   'runnable.output': 'Output',
   'runnable.running': 'Running…',
   'runnable.loading': 'Loading the {{language}} runtime…',

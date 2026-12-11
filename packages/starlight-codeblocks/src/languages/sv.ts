@@ -41,7 +41,7 @@ export default {
   'playgrounds.rust': 'Öppna i Rust Playground',
   'playgrounds.newTab': '(öppnas i en ny flik)',
   'runnable.run': 'Kör koden',
-  'runnable.again': 'Kör igen',
+  'runnable.hide': 'Dölj utdata',
   'runnable.output': 'Utdata',
   'runnable.running': 'Körs…',
   'runnable.loading': 'Läser in körmiljön för {{language}}…',

@@ -41,7 +41,7 @@ export default {
   'playgrounds.rust': 'Åpne i Rust Playground',
   'playgrounds.newTab': '(åpnes i en ny fane)',
   'runnable.run': 'Kjør koden',
-  'runnable.again': 'Kjør igjen',
+  'runnable.hide': 'Skjul utdata',
   'runnable.output': 'Utdata',
   'runnable.running': 'Kjører…',
   'runnable.loading': 'Laster inn kjøremiljøet for {{language}}…',

@@ -145,6 +145,7 @@ export interface CodeblocksOptions {
         runtimes?: Record<string, string>;
         timeout?: number;
         label?: string;
+        /** @deprecated Does nothing: after a run, the button hides the output. */
         againLabel?: string;
         button?: 'below' | 'title' | 'both';
         outputDelay?: number;
@@ -770,10 +771,10 @@ export const optionsReference: Record<FeatureName, Feature> = {
       againLabel: {
         type: 'string',
         default: undefined,
-        defaultText: "`'Run again'`, or its translation",
+        defaultText: 'None',
         description:
-          'The text of the button after the first run, in place of the translations. A code block can set its own on its fence line.',
-        valid: (value) => isString(value) && value.trim() !== '',
+          'Deprecated, and does nothing. After a run, the button reads **Hide output** and hides the output.',
+        valid: () => true,
       },
       button: {
         type: "'below' | 'title' | 'both'",

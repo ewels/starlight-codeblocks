@@ -30,7 +30,7 @@ const js = { runnable: { runtimes: { javascript: '/runtimes/js.js' } } };
 test('runnable adds a Run code button under the block, after an empty live output panel', async () => {
   const { html, copyText, warnings } = await render(block('js runnable', 'console.log(1)'), js);
   expect(html).toMatch(
-    /<div class="scb-run-output" aria-live="polite" data-scb-texts="[^"]*"><\/div><div class="scb-run-controls scb-no-print"><button type="button" class="scb-run scb-no-print scb-needs-js" data-scb-run-again="Run again">Run code<\/button><\/div><\/figure>/,
+    /<div class="scb-run-output" aria-live="polite" data-scb-texts="[^"]*"><\/div><div class="scb-run-controls scb-no-print"><button type="button" class="scb-run scb-no-print scb-needs-js" data-scb-texts="[^"]*">Run code<\/button><\/div><\/figure>/,
   );
   expect(html).not.toContain('scb-tools');
   expect(html).toContain('data-scb-runnable="/runtimes/js.js"');
@@ -41,25 +41,48 @@ test('runnable adds a Run code button under the block, after an empty live outpu
   expect(warnings).toEqual([]);
   const timeout = await render(block('js runnable', 'x'), { runnable: { ...js.runnable, timeout: 2500 } });
   expect(timeout.html).toContain('data-scb-runnable-timeout="2500"');
-  const labels = await render(block('js runnable', 'x'), {
-    runnable: { ...js.runnable, label: 'Ausführen', againLabel: 'Erneut ausführen' },
-  });
-  expect(labels.html).toContain('data-scb-run-again="Erneut ausführen">Ausführen</button>');
-  const own = await render(
-    block('js runnable runnable.label="Try it" runnable.againLabel="Once more" runnable.timeout=500', 'x'),
-    js,
+  expect(html).toContain(
+    'data-scb-texts="{&#x22;run&#x22;:&#x22;Run code&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Run code</button>',
   );
-  expect(own.html).toContain('data-scb-run-again="Once more">Try it</button>');
+  const labels = await render(block('js runnable', 'x'), { runnable: { ...js.runnable, label: 'Ausführen' } });
+  expect(labels.html).toContain(
+    'data-scb-texts="{&#x22;run&#x22;:&#x22;Ausführen&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Ausführen</button>',
+  );
+  const own = await render(block('js runnable runnable.label="Try it" runnable.timeout=500', 'x'), js);
+  expect(own.html).toContain(
+    'data-scb-texts="{&#x22;run&#x22;:&#x22;Try it&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Try it</button>',
+  );
   expect(own.html).toContain('data-scb-runnable-timeout="500"');
+  const again = await render(block('js runnable runnable.againLabel="Once more"', 'x'), js);
+  expect(again.html).toContain(
+    'data-scb-texts="{&#x22;run&#x22;:&#x22;Run code&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Run code</button>',
+  );
+  expect(again.warnings).toEqual([expect.stringContaining('`runnable.againLabel` does nothing')]);
   const bad = await render(block('js runnable runnable.timeout=0 runnable.label=" "', 'x'), js);
   expect(bad.html).toContain('data-scb-runnable-timeout="10000"');
   expect(bad.html).toContain('>Run code</button>');
   expect(bad.warnings).toHaveLength(2);
 });
 
+test('the deprecated againLabel option warns once and changes nothing, also from ec.config.mjs', async () => {
+  const warnings: string[] = [];
+  const ec = new ExpressiveCode({
+    plugins: [pluginCore(), pluginRunnable({ ...js.runnable, againLabel: 'Once more' })],
+    logger: { warn: (message) => warnings.push(message) },
+  });
+  for (const code of ['x', 'y']) {
+    const { renderedGroupAst } = await ec.render({ code, language: 'js', meta: 'runnable' });
+    expect(toHtml(renderedGroupAst)).not.toContain('Once more');
+  }
+  expect(warnings).toEqual([
+    'The `runnable.againLabel` option does nothing: after a run, the button hides the output.',
+  ]);
+  expect(() => resolveOptions({ runnable: { againLabel: 3 as never } })).not.toThrow();
+});
+
 test('runnable.button puts the button in the title bar, under the block, or both', async () => {
   const titleButton =
-    '<span class="scb-tools"><button type="button" class="scb-run scb-btn scb-no-print scb-needs-js" data-scb-run-again="Run again">Run code</button></span>';
+    '<span class="scb-tools"><button type="button" class="scb-run scb-btn scb-no-print scb-needs-js" data-scb-texts="{&#x22;run&#x22;:&#x22;Run code&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Run code</button></span>';
   const title = await render(block('js runnable', 'x'), { runnable: { ...js.runnable, button: 'title' } });
   expect(title.html).toContain(titleButton);
   expect(title.html).not.toContain('scb-run-controls');
@@ -385,7 +408,7 @@ test('a block with only output has the button in its code area, and no copy butt
   const { html, warnings } = await render(block('sh', '# [!output]', 'Hello'));
   expect(html).toContain('class="frame is-terminal scb-run-empty"');
   expect(html).toContain(
-    '<pre data-language="sh"><code></code><button type="button" class="scb-run scb-run-start scb-no-print scb-needs-js" data-scb-run-again="Run again">Run code</button></pre>',
+    '<pre data-language="sh"><code></code><button type="button" class="scb-run scb-run-start scb-no-print scb-needs-js" data-scb-texts="{&#x22;run&#x22;:&#x22;Run code&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Run code</button></pre>',
   );
   expect(html).not.toContain('class="copy"');
   expect(html).not.toContain('scb-run-controls');

@@ -37,7 +37,7 @@ export default {
   'playgrounds.rust': '在 Rust Playground 中打开',
   'playgrounds.newTab': '（在新标签页中打开）',
   'runnable.run': '运行代码',
-  'runnable.again': '再次运行',
+  'runnable.hide': '隐藏输出',
   'runnable.output': '输出',
   'runnable.running': '正在运行…',
   'runnable.loading': '正在加载 {{language}} 运行时…',

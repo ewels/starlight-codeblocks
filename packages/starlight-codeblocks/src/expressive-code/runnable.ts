@@ -150,6 +150,7 @@ interface RunnableSettings {
   runtimes?: Record<string, string>;
   timeout?: number;
   label?: string;
+  /** @deprecated Does nothing: after a run, the button hides the output. */
   againLabel?: string;
   button?: RunButton;
   outputDelay?: number;
@@ -314,6 +315,7 @@ export function pluginRunnable({
   outputDelay = 200,
   outputLabel = false,
 }: RunnableSettings = {}): CodeblocksPlugin {
+  let warned = againLabel === undefined;
   return {
     name: 'starlight-codeblocks:runnable',
     styleSettings,
@@ -420,6 +422,12 @@ export function pluginRunnable({
     },
     hooks: {
       preprocessCode(context) {
+        if (!warned) {
+          warned = true;
+          context.config.logger.warn(
+            'The `runnable.againLabel` option does nothing: after a run, the button hides the output.',
+          );
+        }
         const { codeBlock } = context;
         const runMarks = getDirectives(codeBlock, 'run');
         const marks = getDirectives(codeBlock, 'output');
@@ -500,13 +508,9 @@ export function pluginRunnable({
           warn(context, '`runnable.args` has no effect in a block with scripted output: the button prints the output.');
         const say = uiTexts(context.locale);
         const buttonText = blockSetting(context, 'runnable.label', text, label ?? say('runnable.run'), 'some text');
-        const again = blockSetting(
-          context,
-          'runnable.againLabel',
-          text,
-          againLabel ?? say('runnable.again'),
-          'some text',
-        );
+        if (metaOptions.list('runnable.againLabel').length > 0)
+          warn(context, '`runnable.againLabel` does nothing: after a run, the button hides the output.');
+        const buttonTexts = JSON.stringify({ run: buttonText, hide: say('runnable.hide') });
         const texts = {
           output: say('runnable.output'),
           running: say('runnable.running'),
@@ -536,7 +540,7 @@ export function pluginRunnable({
               {
                 type: 'button',
                 class: `${cls('')} ${extra}${PREFIX}-no-print ${PREFIX}-needs-js`,
-                dataScbRunAgain: again,
+                dataScbTexts: buttonTexts,
               },
               buttonText,
             );
