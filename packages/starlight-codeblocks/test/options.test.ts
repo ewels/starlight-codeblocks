@@ -18,7 +18,7 @@ test('turns every feature on with defaults, in new objects on each call', () => 
   expect(options.skippedCode).toEqual({ commentAliases: { '*': ['...'] }, bareAliases: { json: ['...'] } });
   expect(options.inlineHighlighting).toEqual({ defaultLanguage: false });
   expect(options.playgrounds).toEqual({});
-  expect(options.walkthrough).toEqual({ start: 1 });
+  expect(options.walkthrough).toEqual({ start: 1, controls: 'both', stepper: 'numbers' });
   expect(options.runnable).toEqual({
     runtimes: {},
     timeout: 10000,
@@ -41,10 +41,10 @@ test('keeps given values and turns features off with false', () => {
     annotations: { style: 'outline' },
     playgrounds: { demo: { label: 'Open in Demo', url } },
     runnable: false,
-    walkthrough: { start: 'last' },
+    walkthrough: { start: 'last', controls: 'top' },
   });
   expect(options.focus).toEqual({ style: 'dim' });
-  expect(options.walkthrough).toEqual({ start: 'last' });
+  expect(options.walkthrough).toEqual({ start: 'last', controls: 'top', stepper: 'numbers' });
   expect(options.callouts).toBe(false);
   expect(options.annotations).toEqual({ style: 'outline', codeSide: 'left', notes: 'bar', layout: 'beside' });
   expect(options.playgrounds).toEqual({ demo: { label: 'Open in Demo', url } });
@@ -90,6 +90,8 @@ test('rejects options that are not valid, with an OptionsError that names the op
     [{ apiLinks: { adapters: [{ name: 'x', languages: ['js'] }] } }, '`apiLinks.adapters`'],
     [{ walkthrough: { start: 2 } }, "`walkthrough.start` must be 1 | 'last', got 2"],
     [{ walkthrough: { start: 'first' } }, '`walkthrough.start` must be'],
+    [{ walkthrough: { controls: 'none' } }, '`walkthrough.controls` must be'],
+    [{ walkthrough: { stepper: 'dots' } }, '`walkthrough.stepper` must be'],
     [{ only: 'focus' }, '`only` must be a list of option keys'],
     [{ only: ['fokus'] }, '`only` must be a list of option keys'],
     [{ only: ['focus'], codeTabs: {} }, '`codeTabs` has settings, but it is not in `only`'],

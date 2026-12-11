@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { clipboard, css, phone, reduced } from './helpers.ts';
+import { clipboard, contrast, css, phone, reduced } from './helpers.ts';
 
 const steps = (page: Page, n = 0) => page.locator('.example').nth(n).locator('[data-scb-steps]');
 const current = (page: Page, n = 0) => steps(page, n).locator(':scope > .expressive-code:visible');
@@ -7,6 +7,25 @@ const current = (page: Page, n = 0) => steps(page, n).locator(':scope > .express
 test.beforeEach(async ({ page }) => {
   await page.goto('./features/code-walkthrough/');
 });
+
+/** Opens the page again with its built HTML changed, before the walkthrough script runs. */
+async function reopen(page: Page, change: (html: string) => string) {
+  await page.route(
+    (url) => url.pathname.endsWith('/features/code-walkthrough/'),
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: change(await response.text()) });
+    },
+  );
+  await page.goto('./features/code-walkthrough/');
+}
+
+/** What `controls="bottom"` leaves out: the numbered steps in the title bar. */
+const bottomOnly = (html: string) =>
+  html.replace(
+    /<span class="scb-steps-stepper(?! scb-steps-named)[^>]*>(?:<button[^>]*>[^<]*<\/button>|<span[^>]*><\/span>)*<\/span>/g,
+    '',
+  );
 
 test('shows the first step, with the steps in the title bar, the controls under the block and a label that fits', async ({
   page,
@@ -175,6 +194,114 @@ test('start="last" opens on the last step, copies it, and Previous animates back
   if (!reduced()) await expect(shown.locator('.scb-steps-anim')).toHaveCount(1);
   await expect(shown.locator('.scb-steps-anim')).toHaveCount(0);
   await expect(shown).toContainText('return "Hello, " + name');
+});
+
+test('controls="top" stepper="auto" shows the labels as the only controls, which fit a phone and take the arrow keys', async ({
+  page,
+}) => {
+  const walk = page.locator('.example:has(.scb-steps-named) [data-scb-steps]');
+  const shown = walk.locator(':scope > .expressive-code:visible');
+  await expect(walk.locator('.scb-steps-controls')).toHaveCount(0);
+  await expect(shown.locator('.scb-steps-label')).toBeHidden();
+  const after = shown.getByRole('button', { name: 'Step 2: After' });
+  await expect(after).toHaveText('After', { useInnerText: true });
+  await expect(after).toHaveAttribute('aria-current', 'step');
+  const header = shown.locator('.header');
+  expect(await header.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  const box = await after.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(20);
+  await after.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(shown.getByRole('button', { name: 'Step 1: Before' })).toHaveAttribute('aria-current', 'step');
+  await expect(shown.getByRole('button', { name: 'Step 1: Before' })).toBeFocused();
+  await expect(shown.locator('pre')).toContainText('return "Hello, " + name');
+});
+
+test('stepper="auto" shows numbers while the labels do not fit in the title bar', async ({ page }) => {
+  const walk = page.locator('.example:has([data-scb-steps-auto]) [data-scb-steps]');
+  const stepper = walk.locator(':scope > .expressive-code:visible [data-scb-steps-auto]');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(stepper).toHaveClass(/scb-steps-named/);
+  await walk.evaluate((root) => {
+    for (const name of root.querySelectorAll('.scb-steps-name')) name.textContent = 'A much longer label';
+  });
+  await page.setViewportSize({ width: 340, height: 700 });
+  await expect(stepper).not.toHaveClass(/scb-steps-named/);
+  await expect(stepper.getByRole('button', { name: 'Step 2: After' })).toHaveText('2', { useInnerText: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(stepper).toHaveClass(/scb-steps-named/);
+});
+
+test('controls="bottom": Previous and Next keep focus at the first and last step, and announce the step', async ({
+  page,
+}) => {
+  await reopen(page, bottomOnly);
+  await expect(current(page).locator('.scb-steps-stepper')).toHaveCount(0);
+  const previous = current(page).getByRole('button', { name: 'Previous' });
+  const next = current(page).getByRole('button', { name: 'Next' });
+  const live = steps(page).locator(':scope > [aria-live]');
+  await next.click();
+  await expect(next).toBeFocused();
+  await expect(live).toHaveText('Step 2: Parse JSON bodies');
+  await next.click();
+  await expect(next).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await expect(live).toHaveText('Step 3: Add a health route');
+  await page.keyboard.press('Enter');
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(previous).toBeDisabled();
+  await expect(next).toBeFocused();
+  await expect(live).toHaveText('Step 1: Create the app');
+});
+
+test('controls="bottom": Previous and Next move between steps in a full screen copy of the block', async ({ page }) => {
+  await reopen(page, bottomOnly);
+  await expect(steps(page)).toHaveAttribute('data-scb-steps-ready');
+  await current(page).evaluate((el) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'test-overlay';
+    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 1000; overflow: auto; background: Canvas';
+    overlay.append(el.cloneNode(true));
+    document.body.append(overlay);
+  });
+  const copy = page.locator('.test-overlay > .expressive-code');
+  await copy.getByRole('button', { name: 'Next' }).click();
+  await expect(copy.locator('.scb-steps-count')).toHaveText('Step 2 of 3');
+  await expect(copy).toContainText('app.use(express.json());');
+  await copy.getByRole('button', { name: 'Next' }).click();
+  await expect(copy.locator('.scb-steps-count')).toHaveText('Step 3 of 3');
+  await expect(copy.getByRole('button', { name: 'Previous' })).toBeFocused();
+  await copy.getByRole('button', { name: 'Previous' }).click();
+  await expect(copy.locator('.scb-steps-count')).toHaveText('Step 2 of 3');
+});
+
+test('stepper="labels" keeps the labels on a narrow screen and wraps them inside the title bar', async ({ page }) => {
+  await reopen(page, (html) => html.replaceAll(' data-scb-steps-auto=""', ''));
+  await page.setViewportSize({ width: 320, height: 700 });
+  const shown = page.locator('.width-demo [data-scb-steps] > .expressive-code:visible');
+  const stepper = shown.locator('.scb-steps-stepper');
+  await expect(stepper).toHaveClass(/scb-steps-named/);
+  await expect(stepper.getByRole('button', { name: 'Step 3: From a file' })).toHaveText('From a file', {
+    useInnerText: true,
+  });
+  const header = shown.locator('.header');
+  expect(await header.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  const bar = await header.boundingBox();
+  for (const button of await stepper.getByRole('button').all()) {
+    const box = await button.boundingBox();
+    expect(box && bar && box.x + box.width <= bar.x + bar.width + 1).toBe(true);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('labelled steps sit on the code background, where their text meets 4.5:1', { tag: '@theme' }, async ({ page }) => {
+  const shown = page.locator('.example:has(.scb-steps-named) [data-scb-steps] > .expressive-code:visible');
+  const named = shown.locator('.scb-steps-named');
+  const background = await css(named, 'backgroundColor');
+  expect(background).toBe(await css(shown.locator('pre'), 'backgroundColor'));
+  const before = shown.getByRole('button', { name: 'Step 1: Before' });
+  expect(await contrast(page, await css(before, 'color'), background)).toBeGreaterThanOrEqual(4.5);
 });
 
 test('on a zoomed page, a token that moves starts where it was', async ({ page }) => {

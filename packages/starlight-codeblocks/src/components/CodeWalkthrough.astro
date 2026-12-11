@@ -7,16 +7,21 @@ import { codeWalkthrough, plainSteps } from './steps.ts';
 interface Props {
   /** The step that the walkthrough opens on: `"last"`, or a step number from 1. The default is the `walkthrough.start` option. */
   start?: 'last' | number | `${number}`;
+  /** Where the controls go: `"top"`, `"bottom"` or `"both"`. The default is the `walkthrough.controls` option. */
+  controls?: 'top' | 'bottom' | 'both';
+  /** What the steps show: `"numbers"`, `"labels"` or `"auto"`. The default is the `walkthrough.stepper` option. */
+  stepper?: 'numbers' | 'labels' | 'auto';
 }
 
 const html = await Astro.slots.render('default');
 const options = getRegistry()?.options.walkthrough;
 const on = options !== false;
 const start = Astro.props.start ?? (options ? options.start : undefined);
+const layout = { controls: Astro.props.controls ?? (options ? options.controls : undefined), stepper: Astro.props.stepper ?? (options ? options.stepper : undefined) };
 const warn = (message: string) => console.warn(`starlight-codeblocks: ${Astro.url.pathname}: ${message}`);
 ---
 
-<Fragment set:html={on ? codeWalkthrough(html, start, warn, componentTexts(Astro.locals.t)) : plainSteps(html)} />
+<Fragment set:html={on ? codeWalkthrough(html, start, warn, componentTexts(Astro.locals.t), layout) : plainSteps(html)} />
 
 {
   on && (

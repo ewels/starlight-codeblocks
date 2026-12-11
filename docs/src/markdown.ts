@@ -216,7 +216,11 @@ export function pageMarkdown(entry: Entry) {
     }
     const [, indent = '', closing, name = '', rest = '', selfClosing] = tag;
     const props = attrs(rest);
-    if (closing || ['Tabs', 'Steps', 'Scrollycoding', 'CardGrid', 'FileTree'].includes(name)) continue;
+    if (
+      closing ||
+      ['Tabs', 'Steps', 'Scrollycoding', 'CardGrid', 'FileTree', 'WidthDemo', 'CodeWalkthrough'].includes(name)
+    )
+      continue;
     if (name === 'Step') {
       out.push(absoluteLinks(line.replace(/<\/?Step[^>]*>/g, '').trim()), '');
       continue;

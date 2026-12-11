@@ -4,6 +4,8 @@
 
 - Run code: after a run, the button reads **Hide output** and closes the output panel. `runnable.againLabel` is deprecated and does nothing, with a build warning. The UI text key `runnable.again` is now `runnable.hide`: a site that sets `starlightCodeblocks.runnable.again` in `src/content/i18n/` must rename it
 - Run code: `runnable.buttonStyle: 'link'` shows the button under the block as a link at the start, in the new `codeblocksRunnable.linkForeground` colour
+- Code walkthrough: `controls` shows the steps in the title bar, the Previous and Next row, or both
+- Code walkthrough: `stepper` shows the step labels in the title bar in place of numbers. With `auto`, the steps show numbers when the labels do not fit
 
 ## 1.5.1
 

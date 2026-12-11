@@ -51,6 +51,16 @@ test('code walkthrough: every step prints with its label, without the step butto
   for (const nav of await current.locator('.scb-steps-nav').all()) await expect(nav).toBeHidden();
 });
 
+test('code walkthrough with labels in the title bar: every step prints with its label', async ({ page }) => {
+  await page.goto('./features/code-walkthrough/');
+  const blocks = page.locator('.example:has(.scb-steps-named) .scb-steps > .expressive-code');
+  expect(await blocks.count()).toBe(2);
+  for (const block of await blocks.all()) {
+    await expect(block.locator('.scb-steps-label')).toBeVisible();
+    await expect(block.locator('.scb-steps-stepper')).toBeHidden();
+  }
+});
+
 test('focus: the other lines print sharp and only a little faded', async ({ page }) => {
   await page.goto('./features/focus/');
   const line = output(page).locator('.scb-focus-out').first();

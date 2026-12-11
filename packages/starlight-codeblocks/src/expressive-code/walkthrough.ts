@@ -66,6 +66,7 @@ export function pluginWalkthrough(): CodeblocksPlugin {
 }
 .frame:not(.has-title) .${S}-head { padding-inline-start: 0; }
 .${S}-stepper { display: flex; align-items: center; }
+.${S}-named, [data-scb-steps-auto] { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
 .${S}-dot {
   box-sizing: border-box;
   display: grid;
@@ -98,6 +99,35 @@ export function pluginWalkthrough(): CodeblocksPlugin {
   background: ${cssVar('codeblocksWalkthrough.line')};
 }
 .${S}-line.${S}-done { background: ${cssVar('codeblocks.accent')}; }
+/* Labelled steps: a segmented control, where only the current step stands out. */
+.${S}-named {
+  row-gap: 0;
+  padding: 1.5px;
+  border: 1.5px solid ${cssVar('codeblocksWalkthrough.stepBorder')};
+  /* Half its height on one row, so that a second row keeps the steps inside the corners. */
+  border-radius: 13px;
+  background: ${cssVar('codeBackground')};
+}
+.${S}-named > .${S}-dot {
+  width: auto;
+  height: 20px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: ${cssVar('codeblocks.mutedForeground')};
+  font: 600 0.75rem/1 ${cssVar('uiFontFamily')};
+  white-space: nowrap;
+}
+.${S}-named > .${S}-dot:hover { color: ${cssVar('codeForeground')}; }
+.${S}-named > .${S}-dot[aria-current] {
+  background: ${cssVar('codeblocks.accent')};
+  color: ${cssVar('codeblocks.accentForeground')};
+}
+@media (forced-colors: active) {
+  .${S}-named > .${S}-dot[aria-current] { background: Highlight; color: HighlightText; }
+}
+.${S}-named > .${S}-line, .${S}-named .${S}-num, .${S}-stepper:not(.${S}-named) .${S}-name { display: none; }
 .${S}-label {
   overflow: hidden;
   color: ${cssVar('codeblocks.mutedForeground')};
@@ -168,6 +198,8 @@ export function pluginWalkthrough(): CodeblocksPlugin {
   @container (max-width: 480px) {
     .${S}-head:has(> .${S}-stepper) > .${S}-label { display: none; }
   }
+  /* It would repeat the current step. */
+  .${S}-head:has(> .${S}-named) > .${S}-label { display: none; }
 }
 @media (scripting: none) {
   .${S}-stepper, .${S}-controls { display: none; }
