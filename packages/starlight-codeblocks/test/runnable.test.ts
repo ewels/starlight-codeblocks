@@ -64,6 +64,20 @@ test('runnable adds a Run code button under the block, after an empty live outpu
   expect(bad.warnings).toHaveLength(2);
 });
 
+test('buttonStyle link marks the row under the block, and leaves the title bar button as it is', async () => {
+  const link = { runnable: { ...js.runnable, buttonStyle: 'link' as const, button: 'both' as const } };
+  const { html } = await render(block('js runnable', 'x'), link);
+  expect(html).toContain(
+    '<div class="scb-run-controls scb-run-link scb-no-print"><button type="button" class="scb-run scb-no-print',
+  );
+  expect(html).toContain('class="scb-run scb-btn scb-no-print');
+  expect((await render(block('js runnable', 'x'), js)).html).not.toContain('scb-run-link');
+  expect((await render(block('js runnable runnable.buttonStyle=link', 'x'), js)).html).toContain('scb-run-link');
+  const bad = await render(block('js runnable runnable.buttonStyle=ghost', 'x'), js);
+  expect(bad.html).not.toContain('scb-run-link');
+  expect(bad.warnings).toHaveLength(1);
+});
+
 test('runnable.button puts the button in the title bar, under the block, or both', async () => {
   const titleButton =
     '<span class="scb-tools"><button type="button" class="scb-run scb-btn scb-no-print scb-needs-js" data-scb-texts="{&#x22;run&#x22;:&#x22;Run code&#x22;,&#x22;hide&#x22;:&#x22;Hide output&#x22;}">Run code</button></span>';

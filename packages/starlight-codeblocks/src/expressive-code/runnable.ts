@@ -153,6 +153,7 @@ interface RunnableSettings {
   /** @deprecated Does nothing: after a run, the button hides the output. */
   againLabel?: string;
   button?: RunButton;
+  buttonStyle?: 'pill' | 'link';
   outputDelay?: number;
   outputLabel?: boolean;
 }
@@ -311,6 +312,7 @@ export function pluginRunnable({
   timeout = 10000,
   label,
   button = 'below',
+  buttonStyle = 'pill',
   outputDelay = 200,
   outputLabel = false,
 }: RunnableSettings = {}): CodeblocksPlugin {
@@ -373,6 +375,18 @@ export function pluginRunnable({
   font: 600 0.8125rem/1.3 ${cssVar('uiFontFamily')};
   cursor: pointer;
 }
+.${cls('-link')} { justify-content: flex-start; padding-block-start: 6px; }
+.${cls('-link')} > .${cls('')} {
+  min-height: 1.5rem;
+  padding: 0.125rem 0;
+  border: 0;
+  background: none;
+  color: var(--sl-color-text-accent, LinkText);
+  font-weight: 500;
+}
+.${cls('-link')} > .${cls('')}::before { content: '▸' / ''; display: inline-block; width: 0.9em; font-size: 1.35em; line-height: 1; }
+.${cls('-link')} > .${cls('')}[aria-expanded='true']::before { content: '▴' / ''; }
+.${cls('-link')} > .${cls('')}:hover:not([aria-disabled='true']) { text-decoration: underline; }
 .${cls('-empty')} > pre { display: grid; place-items: center; min-height: 6rem; }
 .${cls('-empty')} > pre > code { display: none; }
 .${cls('-empty')}[data-scb-run-started] > pre { display: none; }
@@ -544,7 +558,15 @@ export function pluginRunnable({
             pre.children.push(runButton(`${cls('-start')} `));
             return;
           }
-          figure.children.push(h('div', { class: `${cls('-controls')} ${PREFIX}-no-print` }, [runButton('')]));
+          const style = blockSetting(
+            context,
+            'runnable.buttonStyle',
+            (raw) => (raw === 'pill' || raw === 'link' ? raw : undefined),
+            buttonStyle,
+            '`pill` or `link`',
+          );
+          const link = style === 'link' ? ` ${cls('-link')}` : '';
+          figure.children.push(h('div', { class: `${cls('-controls')}${link} ${PREFIX}-no-print` }, [runButton('')]));
         };
         const panelClass = [cls('-output'), codeBlock.props.wrap && cls('-wrap'), outputLabel && cls('-labelled')]
           .filter(Boolean)

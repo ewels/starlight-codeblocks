@@ -51,7 +51,7 @@ codeblocks({ only: ['focus', 'codeTabs'], codeTabs: { control: 'menu' } });
 | `walkthrough` | `start`: `1` (default) or `'last'`, the step that each walkthrough opens on | Code walkthrough |
 | `scrollycoding` | None | Scrollycoding |
 | `inlineHighlighting` | `defaultLanguage`: default `false` | Inline code highlighting |
-| `runnable` | `runtimes`: language to module path, added to the built-in Python, JavaScript and TypeScript runtimes, or replacing them. `timeout`: default `10000` ms, at most `2147483647`. `label`: default `'Run code'`, or its translation; it replaces the translations. `againLabel`: deprecated, does nothing. `button`: `'below'` (default), `'title'` or `'both'`. `outputDelay`: default `200` ms. `outputLabel`: `true` shows an **Output** label above the output (default `false`) | Run code |
+| `runnable` | `runtimes`: language to module path, added to the built-in Python, JavaScript and TypeScript runtimes, or replacing them. `timeout`: default `10000` ms, at most `2147483647`. `label`: default `'Run code'`, or its translation; it replaces the translations. `againLabel`: deprecated, does nothing. `button`: `'below'` (default), `'title'` or `'both'`. `buttonStyle`: `'pill'` (default) or `'link'`. `outputDelay`: default `200` ms. `outputLabel`: `true` shows an **Output** label above the output (default `false`) | Run code |
 
 ### Options for one block
 
@@ -82,6 +82,7 @@ Put a setting on the fence line, with its name from `codeblocks()`, to change it
 - `runnable.label="<text>"`
 - `runnable.timeout=<ms>`
 - `runnable.button="below"`, `runnable.button="title"`, `runnable.button="both"`
+- `runnable.buttonStyle="pill"`, `runnable.buttonStyle="link"`
 - `runnable.output="<text>"`, `runnable.outputDelay=<ms>`
 - `runnable.outputFile="<path>"`
 - `runnable.outputLang=<language>`, `runnable.static`

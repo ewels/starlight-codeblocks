@@ -380,6 +380,13 @@ export const attributesReference: AttributeDoc[] = [
     page: 'features/run-code',
   },
   {
+    name: 'runnable.buttonStyle',
+    syntax: ['runnable.buttonStyle="pill"', 'runnable.buttonStyle="link"'],
+    description:
+      'Shows the button under the block as a pill in the middle, or as a link at the start. It overrides the `runnable.buttonStyle` option for the block.',
+    page: 'features/run-code',
+  },
+  {
     name: 'runnable.output',
     syntax: ['runnable.output="<text>"'],
     description:
