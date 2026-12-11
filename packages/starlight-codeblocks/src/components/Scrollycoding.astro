@@ -2,7 +2,7 @@
 import '@shikijs/magic-move/style.css';
 import { getRegistry } from '../registry.ts';
 import { componentTexts } from '../translations.ts';
-import { firstOnPage, scrollycoding, scrollyStyles } from './scrolly.ts';
+import { firstOnPage, scrollycoding, scrollyStyles, scrollyThemeStyles } from './scrolly.ts';
 
 interface Props {
   /** The side of the code in the two-column layout. The default is `right`. */
@@ -11,9 +11,14 @@ interface Props {
   gap?: string;
   /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
   layout?: 'frame';
+  /** `bar` draws each step with a bar at its start, as side annotations draw their notes. The default is `card`. */
+  steps?: 'card' | 'bar';
 }
 
-const { codeSide, gap, layout } = Astro.props;
+const { codeSide, gap, layout, steps } = Astro.props;
+if (steps !== undefined && steps !== 'card' && steps !== 'bar') {
+  throw new Error(`<Scrollycoding steps="${steps}">: steps must be "card" or "bar".`);
+}
 if (layout !== undefined && layout !== 'frame') {
   throw new Error(`<Scrollycoding layout="${layout}">: layout must be "frame".`);
 }
@@ -28,6 +33,7 @@ const html = scrollycoding(await Astro.slots.render('default'), {
   codeSide,
   gap,
   layout,
+  steps,
   say: componentTexts(Astro.locals.t),
 });
 ---
@@ -42,7 +48,7 @@ const html = scrollycoding(await Astro.slots.render('default'), {
   )
 }
 
-{firstOnPage(Astro.request) && <style is:inline set:html={scrollyStyles} />}
+{firstOnPage(Astro.request) && <style is:inline set:html={scrollyStyles + scrollyThemeStyles()} />}
 
 <style is:global>
   .scb-scrolly {

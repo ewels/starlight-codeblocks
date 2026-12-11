@@ -29,6 +29,17 @@ import FeatureCarousel from '../../components/FeatureCarousel.astro';
 
 <FeatureCarousel>
 
+<Feature page="features/inline-callouts">
+
+```js
+const controller = new AbortController();
+// [!callout /signal/] Lets `controller.abort()` cancel the request.
+const res = await fetch(url, { signal: controller.signal });
+const data = await res.json();
+```
+
+</Feature>
+
 <Feature page="features/annotations">
 
 ```yaml title=".github/workflows/test.yml"
@@ -40,6 +51,22 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7 # [!annotate] Installs `uv` and caches its downloads between runs.
       - run: uv run pytest
+```
+
+</Feature>
+
+<Feature page="features/footnotes">
+
+```py title="app.py" apiLinks=false
+from flask import Flask
+
+# [!ref] Creates the application object.
+app = Flask(__name__)
+
+# [!ref] Runs this function for `GET /health`.
+@app.get("/health")
+def health():
+    return {"ok": True}
 ```
 
 </Feature>
@@ -71,33 +98,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-```
-
-</Feature>
-
-<Feature page="features/footnotes">
-
-```py title="app.py" apiLinks=false
-from flask import Flask
-
-# [!ref] Creates the application object.
-app = Flask(__name__)
-
-# [!ref] Runs this function for `GET /health`.
-@app.get("/health")
-def health():
-    return {"ok": True}
-```
-
-</Feature>
-
-<Feature page="features/inline-callouts">
-
-```js
-const controller = new AbortController();
-// [!callout /signal/] Lets `controller.abort()` cancel the request.
-const res = await fetch(url, { signal: controller.signal });
-const data = await res.json();
 ```
 
 </Feature>

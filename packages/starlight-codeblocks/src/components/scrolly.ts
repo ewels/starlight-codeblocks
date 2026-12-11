@@ -1,3 +1,4 @@
+import { getCssVarName, type StyleSettingPath } from '@expressive-code/core';
 import {
   addClassName,
   type Element,
@@ -9,9 +10,10 @@ import {
   toHtml,
 } from '@expressive-code/core/hast';
 import { fromHtml } from 'hast-util-from-html';
-import { breakoutMargin, breakoutStyles, SIDE_SIZES, sideSize } from '../expressive-code/annotations.ts';
+import { breakoutMargin, breakoutStyles, noteBarStyles, SIDE_SIZES, sideSize } from '../expressive-code/annotations.ts';
 import { removeAutoExpandable } from '../expressive-code/expandable.ts';
 import { parseRange, RangeSyntaxError } from '../expressive-code/ranges.ts';
+import { styleVariants, themedCss } from '../satteri/inline-code.ts';
 import { componentTexts, type Say } from '../translations.ts';
 import { stepsData } from './steps.ts';
 import { codeLines, readTokens } from './tokens.ts';
@@ -106,6 +108,8 @@ export interface ScrollyOptions {
   gap?: string;
   /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
   layout?: 'frame';
+  /** `bar` draws each step with a bar at its start, as side annotations draw their notes. The default is `card`. */
+  steps?: 'card' | 'bar';
   /** The UI texts, from `componentTexts()`. English by default. */
   say?: Say;
 }
@@ -139,7 +143,15 @@ const is = (node: Element, name: string) => getClassNames(node).includes(name);
  */
 export function scrollycoding(
   html: string,
-  { interactive = true, animate = true, codeSide, gap, layout, say = componentTexts(undefined) }: ScrollyOptions = {},
+  {
+    interactive = true,
+    animate = true,
+    codeSide,
+    gap,
+    layout,
+    steps: look,
+    say = componentTexts(undefined),
+  }: ScrollyOptions = {},
 ) {
   const root = fromHtml(html, { fragment: true });
   removeAutoExpandable(root);
@@ -231,6 +243,7 @@ export function scrollycoding(
     `${S}-${sideSize(longestLine(versions), 22 + 192)}`,
     ...(codeSide === 'left' ? [`${S}-code-left`] : []),
     ...(layout ? [`${S}-layout-${layout}`] : []),
+    ...(look === 'bar' ? [`${S}-bars`] : []),
   ];
   const style = gap ? `--${S}-gap: ${gap}` : undefined;
   return toHtml(h('div', { className, style, dataScbScrolly: interactive ? '' : undefined }, [grid]));
@@ -249,6 +262,30 @@ export function firstOnPage(request: Request) {
   if (styled.has(request)) return false;
   styled.add(request);
   return true;
+}
+
+const themeVar = (path: StyleSettingPath) => `var(${getCssVarName(path)})`;
+const THEMED: StyleSettingPath[] = [
+  'borderColor',
+  'borderRadius',
+  'uiFontFamily',
+  'codeBackground',
+  'codeForeground',
+  'codeblocks.accent',
+];
+
+/**
+ * The theme variables that the bars of `steps="bar"` read. The steps are outside the block, which declares them only
+ * for itself.
+ */
+export function scrollyThemeStyles(variants = styleVariants()) {
+  return themedCss((index) => {
+    const declared = variants[index]?.cssVarDeclarations;
+    const lines = THEMED.map(getCssVarName).map((name) => `  ${name}: ${declared?.get(name)};`);
+    return `.${S}-bars {
+${lines.join('\n')}
+}`;
+  }, variants);
 }
 
 /** The styles of the two-column layout, for each width that a block can need. */
@@ -282,6 +319,11 @@ ${SIDE_SIZES.map((w) => {
     padding: 1rem 1.25rem;
   }
   ${on} .${S}-step:is(.${S}-on, :focus-visible) { opacity: 1; }
+  /* The notes of side annotations, which do not fade. */
+  ${on}.${S}-bars .${S}-step { opacity: 1; }
+  ${on}.${S}-bars .${S}-step:not(:first-child) { margin-top: var(--${S}-gap, 0.625rem); }
+  ${on}.${S}-bars .${S}-text { border: 0; background: none; }
+  ${noteBarStyles(themeVar, `${on}.${S}-bars .${S}-text`, `${on}.${S}-bars .${S}-on .${S}-text`, themeVar('codeblocks.accent'))}
   ${on} .${S}-step:not(.${S}-on) { cursor: pointer; }
   ${on} .${S}-code > .expressive-code { grid-area: 1 / 1; margin: 0; }
   ${on} .${S}-step > .expressive-code { display: none; }
@@ -311,6 +353,8 @@ ${SIDE_SIZES.map((w) => {
     padding: calc(var(--${S}-head, 0px) + 1rem) 1rem 1rem;
   }
   ${on}.${S}-layout-frame.${S}-code-left .${S}-steps { grid-column: 2; }
+  /* At the end of the code column, not over the steps. The margin adds to Expressive Code's inset. */
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-code .copy { margin-inline-end: 40%; }
   ${on}.${S}-layout-frame .${S}-code :is(.expressive-code, figure) { height: 100%; }
   ${on}.${S}-layout-frame .${S}-code figure { display: flex; flex-direction: column; }
   ${on}.${S}-layout-frame .${S}-code pre {

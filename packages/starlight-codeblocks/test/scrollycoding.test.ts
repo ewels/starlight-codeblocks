@@ -1,7 +1,10 @@
+import { getCssVarName } from '@expressive-code/core';
 import { selectAll } from '@expressive-code/core/hast';
+import { ExpressiveCode } from 'expressive-code';
 import { fromHtml } from 'hast-util-from-html';
 import { expect, test } from 'vitest';
-import { scrollycoding } from '../src/components/scrolly.ts';
+import { scrollycoding, scrollyThemeStyles } from '../src/components/scrolly.ts';
+import { pluginCodeblocks } from '../src/expressive-code/index.ts';
 import { render } from './render.ts';
 
 const code = [
@@ -203,4 +206,23 @@ test('layout="frame" marks the component for the tall frame', async () => {
     /^<div class="scb-scrolly scb-scrolly-\d+ scb-scrolly-layout-frame"/,
   );
   expect(scrollycoding([html, steps[0]].join('\n'))).not.toContain('scb-scrolly-layout-frame');
+});
+
+test('steps="bar" marks the component for steps drawn as bars', async () => {
+  const { html } = await render(code.join('\n'));
+  expect(scrollycoding([html, steps[0]].join('\n'), { steps: 'bar' })).toMatch(
+    /^<div class="scb-scrolly scb-scrolly-\d+ scb-scrolly-bars"/,
+  );
+  expect(scrollycoding([html, steps[0]].join('\n'), { steps: 'card' })).not.toContain('scb-scrolly-bars');
+});
+
+test('the bars of steps="bar" get the theme variables that a block declares, for each theme', () => {
+  const variants = new ExpressiveCode({ plugins: pluginCodeblocks() }).styleVariants;
+  const accent = getCssVarName('codeblocks.accent');
+  const [dark, light] = variants.map((v) => v.cssVarDeclarations.get(accent));
+  expect(dark).not.toBe(light);
+  const css = scrollyThemeStyles(variants);
+  expect(css).toMatch(new RegExp(`^\\.scb-scrolly-bars \\{[^}]*${accent}: ${dark};`));
+  expect(css).toMatch(new RegExp(`:root\\[data-theme='light'\\] \\.scb-scrolly-bars \\{[^}]*${accent}: ${light};`));
+  expect(css).not.toContain('undefined');
 });

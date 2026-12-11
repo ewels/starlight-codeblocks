@@ -51,18 +51,18 @@ test.describe('rotation', () => {
 
   test('advances on its own, with the dot and its fill, without an announcement or a scroll', async ({ page }) => {
     const fill = () => page.locator('.carousel .dot[aria-current="true"] .fill');
-    await shows(page, 'annotations');
-    await expect(dot(page, 'Annotations')).toHaveAttribute('aria-current', 'true');
+    await shows(page, 'inline-callouts');
+    await expect(dot(page, 'Inline callouts')).toHaveAttribute('aria-current', 'true');
     await expect(fill()).toHaveCSS('transition-duration', '7s');
     expect(await fill().evaluate((el) => (el as HTMLElement).style.width)).toBe('100%');
     await scrollToFraction(page, 0.2, 'bottom');
     const scrollY = await page.evaluate(() => window.scrollY);
     await page.clock.runFor(interval);
-    await shows(page, 'side-annotations');
+    await shows(page, 'annotations');
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-    await expect(tile(page, 'Side annotations')).toHaveAttribute('aria-pressed', 'true');
-    await expect(dot(page, 'Annotations')).toHaveAttribute('aria-current', 'false');
-    await expect(dot(page, 'Side annotations')).toHaveAttribute('aria-current', 'true');
+    await expect(tile(page, 'Annotations')).toHaveAttribute('aria-pressed', 'true');
+    await expect(dot(page, 'Inline callouts')).toHaveAttribute('aria-current', 'false');
+    await expect(dot(page, 'Annotations')).toHaveAttribute('aria-current', 'true');
     // The next dot's fill starts a fresh 7s transition from 0.
     await expect(fill()).toHaveCSS('transition-duration', '7s');
     expect(await fill().evaluate((el) => (el as HTMLElement).style.width)).toBe('100%');
@@ -80,23 +80,23 @@ test.describe('rotation', () => {
     await press();
     await expect(rotation).toHaveAccessibleName('Play');
     await page.clock.runFor(interval * 2);
-    await shows(page, 'annotations');
+    await shows(page, 'inline-callouts');
     await press();
     await expect(rotation).toHaveAccessibleName('Pause');
     await page.clock.runFor(interval);
-    await shows(page, 'side-annotations');
+    await shows(page, 'annotations');
   });
 
   test('pauses while the pointer is over the carousel or focus is in it', async ({ page }) => {
     await current(page).locator('.expressive-code').hover();
     await page.clock.runFor(interval * 2);
-    await shows(page, 'annotations');
+    await shows(page, 'inline-callouts');
     await page.mouse.move(0, 0);
     await page.clock.runFor(interval);
-    await shows(page, 'side-annotations');
+    await shows(page, 'annotations');
     await tile(page, 'Focus').focus();
     await page.clock.runFor(interval * 2);
-    await shows(page, 'side-annotations');
+    await shows(page, 'annotations');
     await page.locator('h1').click();
     await page.mouse.move(0, 0);
     await page.clock.runFor(interval);
@@ -211,20 +211,20 @@ test('works with the keyboard, and the dots use a roving tabindex and arrow keys
   await page.keyboard.press('Enter');
   await expect(rotation).toHaveAccessibleName(/Pause|Play/);
 
-  await dot(page, 'Annotations').focus();
+  await dot(page, 'Inline callouts').focus();
   await expect(dot(page, 'Focus')).toHaveAttribute('tabindex', '0');
-  await expect(dot(page, 'Annotations')).toHaveAttribute('tabindex', '-1');
+  await expect(dot(page, 'Inline callouts')).toHaveAttribute('tabindex', '-1');
   await page.keyboard.press('Home');
-  await shows(page, 'annotations');
-  await expect(dot(page, 'Annotations')).toHaveAttribute('tabindex', '0');
+  await shows(page, 'inline-callouts');
+  await expect(dot(page, 'Inline callouts')).toHaveAttribute('tabindex', '0');
   await page.keyboard.press('ArrowRight');
-  await shows(page, 'side-annotations');
-  await expect(dot(page, 'Side annotations')).toBeFocused();
-  await expect(dot(page, 'Side annotations')).toHaveAttribute('tabindex', '0');
-  await expect(dot(page, 'Annotations')).toHaveAttribute('tabindex', '-1');
-  expect(await css(dot(page, 'Side annotations'), 'outlineStyle')).not.toBe('none');
-  await page.keyboard.press('ArrowLeft');
   await shows(page, 'annotations');
+  await expect(dot(page, 'Annotations')).toBeFocused();
+  await expect(dot(page, 'Annotations')).toHaveAttribute('tabindex', '0');
+  await expect(dot(page, 'Inline callouts')).toHaveAttribute('tabindex', '-1');
+  expect(await css(dot(page, 'Annotations'), 'outlineStyle')).not.toBe('none');
+  await page.keyboard.press('ArrowLeft');
+  await shows(page, 'inline-callouts');
   await page.keyboard.press('End');
   await shows(page, 'run-code');
   await expect(dot(page, 'Run code')).toBeFocused();
@@ -236,7 +236,7 @@ test('does not rotate or animate under reduced motion', { tag: '@motion' }, asyn
   await page.goto('./');
   await expect(page.locator('.carousel .rotation')).toHaveAccessibleName('Play');
   await page.clock.runFor(interval * 3);
-  await shows(page, 'annotations');
+  await shows(page, 'inline-callouts');
   await expect(page.locator('.carousel .dot[aria-current="true"] .fill')).toHaveCSS('width', '0px');
   await tile(page, 'Focus').click();
   expect(await css(current(page), 'transitionDuration')).toBe('0s');
@@ -319,8 +319,8 @@ test.describe('without JavaScript', () => {
       '/starlight-codeblocks/features/focus/',
     );
     await expect(page.locator('.carousel a.tile')).toHaveCount(28);
-    const docsLink = page.getByRole('link', { name: 'Read docs : Annotations' });
+    const docsLink = page.getByRole('link', { name: 'Read docs : Inline callouts' });
     await expect(docsLink).toBeVisible();
-    await expect(docsLink).toHaveAttribute('href', '/starlight-codeblocks/features/annotations/');
+    await expect(docsLink).toHaveAttribute('href', '/starlight-codeblocks/features/inline-callouts/');
   });
 });

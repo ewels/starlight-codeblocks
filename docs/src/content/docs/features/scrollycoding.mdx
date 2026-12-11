@@ -97,6 +97,7 @@ Scroll down the page. The block stays below the site header, and each step that 
 | `codeSide="left"` | On `<Scrollycoding>` |
 | `gap="<length>"` | On `<Scrollycoding>` |
 | `layout="frame"` | On `<Scrollycoding>` |
+| `steps="bar"` | On `<Scrollycoding>` |
 
 Import both components at the top of the MDX file:
 
@@ -332,15 +333,53 @@ def total(items, discount=0):
 
 </Example>
 
+### Steps with a bar
+
+`steps="bar"` draws each step as a note of [side annotations](/starlight-codeblocks/features/side-annotations/), with a bar at its start. The steps do not fade. The active step gets the accent bar and the background of the code:
+
+export const bars = `
+<Scrollycoding steps="bar">
+
+\`\`\`py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+\`\`\`
+
+<Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2">Add up the price of each item.</Step>
+<Step focus="3">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+`;
+
+<Example code={bars} layout="tabs">
+
+<Scrollycoding steps="bar">
+
+```py title="cart.py"
+def total(items, discount=0):
+    price = sum(i.price for i in items)
+    return price * (1 - discount)
+```
+
+<Step focus="1">The function takes the items and an optional discount, from 0 to 1.</Step>
+<Step focus="2">Add up the price of each item.</Step>
+<Step focus="3">Apply the discount to the sum.</Step>
+
+</Scrollycoding>
+
+</Example>
+
 ## Behaviour
 
 - Layout:
-  - On a wide screen, the steps are a column of cards on the left, and the block is on the right. With `codeSide="left"`, the block is on the left and the steps are on the right. The block stays below the site header while the steps scroll with the page.
+  - On a wide screen, the steps are a column of cards on the left, and the block is on the right. With `steps="bar"`, the steps have bars, not cards. With `codeSide="left"`, the block is on the left and the steps are on the right. The block stays below the site header while the steps scroll with the page.
   - With `layout="frame"`, the frame of the block is as wide as the two columns and as tall as the steps. The steps are in one column of the frame, and the code is in the other. The title bar and the copy button scroll away with the top of the frame, and the code stays below the site header.
   - The two columns need space for the longest line of the block beside a text column of 12rem. The plugin measures the lines at build time and gives the block one of three widths: 600, 800 or 1000 px. In a narrower container, the page shows the narrow layout. The widths are the same as for [side annotations](/starlight-codeblocks/features/side-annotations/#make-space-for-long-lines).
   - On a narrow screen, each step shows its own copy of the block below its text, in the version of that step.
 - Scrolling through the steps:
-  - The step at the middle of the block is the active step. Between two steps, the nearest step is the active step. It shows at full opacity, and the other steps fade.
+  - The step at the middle of the block is the active step. Between two steps, the nearest step is the active step. It shows at full opacity, and the other steps fade. With `steps="bar"`, no step fades, and the active step gets the accent bar and the background of the code.
   - Click a step to make it the active step. The page does not scroll. Instead, the block moves level with the step, as far as the space of the `<Scrollycoding>` and the window allow. This also works for a step near the end of the page, which cannot scroll to the middle of the block. When you scroll, the block moves back to its place by the same distance. The step next to the block is then the active step. With `layout="frame"`, the code does not move. With a keyboard, move focus to a step with Tab, or press Enter on a focused step. A click on a link in a step, or a selection of its text, does not change the active step.
   - When the active step changes, the block changes its focused and marked lines, with the 250 ms transition of [focus](/starlight-codeblocks/features/focus/).
   - When the active step has a new version of the code, the block animates to it as in a [code walkthrough](/starlight-codeblocks/features/code-walkthrough/). Lines that are in both versions move to their new place, with their focus and everything that other features draw on them. Removed lines fade out, and new lines fade in with a green tint.

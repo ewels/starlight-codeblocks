@@ -110,6 +110,8 @@ with path.open() as fh:  # [!annotate] Opens the file and closes it when the blo
 - In a narrower container, such as on a phone, the notes are a numbered list under the block.
 - Hovering over a note, or focusing it, highlights its line. Hovering over a line highlights its note. Clicking a note or its number keeps the highlight, as for footnotes, and a second click clears it. Several can stay highlighted, and a click elsewhere clears them. Enter or Space does the same for a focused note.
 - `codeSide="right"` on the fence line puts the code in the right column and the notes on the left.
+- `notes="card"` on the fence line draws each note as a card, as scrollycoding draws its steps.
+- `layout="frame"` on the fence line puts the notes in a column inside the block.
 - No options of its own. `annotations: false` turns it off.
 - Limits: each note is next to its number, not next to its line. Lines of more than about 90 characters scroll inside the code column.
 
@@ -131,6 +133,7 @@ Use for a walkthrough of a code block in prose steps, also when the code changes
 | `codeSide="left"` | On `<Scrollycoding>`: the code in the left column. The default is `right`. |
 | `gap="<length>"` | On `<Scrollycoding>`: the space between the steps in the two-column layout, such as `2rem`. The default is `0.75rem`. |
 | `layout="frame"` | On `<Scrollycoding>`: the steps go inside the block, whose frame is as tall as the steps. The code stays in view inside the frame. |
+| `steps="bar"` | On `<Scrollycoding>`: each step has a bar at its start, as side annotations draw their notes. The default is `card`. |
 
 ````mdx
 import { Scrollycoding, Step } from 'starlight-codeblocks/components';
