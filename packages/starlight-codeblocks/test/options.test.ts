@@ -10,7 +10,8 @@ test('turns every feature on with defaults, in new objects on each call', () => 
   expect(options.callouts).toBe(true);
   expect(options.squiggles).toBe(true);
   expect(options.splitDiff).toEqual({ view: 'unified', switch: true, sync: true });
-  expect(options.annotations).toEqual({ style: 'filled' });
+  expect(options.annotations).toEqual({ style: 'filled', codeSide: 'left', notes: 'bar', layout: 'beside' });
+  expect(options.scrollycoding).toEqual({ codeSide: 'right', steps: 'card', layout: 'beside', gap: undefined });
   expect(options.footnotes).toEqual({ sticky: false, style: 'outline' });
   expect(options.shellCopy).toEqual({ prompts: ['$ ', '> '] });
   expect(options.expandable).toEqual({ lines: 12, auto: false });
@@ -44,7 +45,7 @@ test('keeps given values and turns features off with false', () => {
   expect(options.focus).toEqual({ style: 'dim' });
   expect(options.walkthrough).toEqual({ start: 'last' });
   expect(options.callouts).toBe(false);
-  expect(options.annotations).toEqual({ style: 'outline' });
+  expect(options.annotations).toEqual({ style: 'outline', codeSide: 'left', notes: 'bar', layout: 'beside' });
   expect(options.playgrounds).toEqual({ demo: { label: 'Open in Demo', url } });
   expect(options.runnable).toBe(false);
 });
@@ -62,6 +63,10 @@ test('rejects options that are not valid, with an OptionsError that names the op
     [{ splitDiff: { sync: 'yes' } }, '`splitDiff.sync` must be'],
     [{ annotations: { style: 'solid' } }, '`annotations.style` must be'],
     [{ footnotes: { style: 'solid' } }, '`footnotes.style` must be'],
+    [{ annotations: { notes: 'box' } }, '`annotations.notes` must be'],
+    [{ annotations: { layout: 'inside' } }, '`annotations.layout` must be'],
+    [{ scrollycoding: { steps: 'box' } }, '`scrollycoding.steps` must be'],
+    [{ scrollycoding: { gap: 'wide' } }, '`scrollycoding.gap` must be'],
     [{ expandable: { lines: 0 } }, '`expandable.lines` must be number, got 0'],
     [{ skippedCode: { aliases: ['...'] } }, 'unknown option `skippedCode.aliases`'],
     [{ skippedCode: { commentAliases: { '*': [' '] } } }, '`skippedCode.commentAliases` must be'],

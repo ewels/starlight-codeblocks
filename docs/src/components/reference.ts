@@ -98,7 +98,7 @@ export const options: OptionEntry[] = [
         type: code(spec.type),
         default: spec.defaultText ?? show(typeof spec.default === 'function' ? spec.default() : spec.default),
         description: spec.description,
-        page: feature.page,
+        page: spec.page ?? feature.page,
       })),
       ...(feature.entries
         ? [

@@ -5,6 +5,7 @@ description: Show the notes of an annotated block in a column beside the code, s
 
 import { LinkButton, LinkCard } from '@astrojs/starlight/components';
 import Example from '../../../components/Example.astro';
+import Options from '../../../components/Options.astro';
 
 [Annotations](/starlight-codeblocks/features/annotations/) hide each note in a popover until a reader opens it. For a walkthrough, where readers need every note, that is one click too many. Side annotations use the same `[!annotate]` directive, but show the notes in a column beside the code.
 
@@ -51,9 +52,9 @@ Each annotated line has a small number, and the note with the same number is in 
 |---|---|
 | `annotations="side"` | Code block fence line |
 | `[!annotate] note` | Comment at the end of a line |
-| `codeSide="right"` | Code block fence line |
-| `notes="card"` | Code block fence line |
-| `layout="frame"` | Code block fence line |
+| `codeSide="left"`, `codeSide="right"` | Code block fence line |
+| `notes="bar"`, `notes="card"` | Code block fence line |
+| `layout="beside"`, `layout="frame"` | Code block fence line |
 | `startNoteNumber={N}` | Code block fence line |
 | `annotations.style="filled"`, `annotations.style="outline"` | Code block fence line |
 
@@ -152,13 +153,17 @@ print(f"Hello, {name}!") # [!annotate] An f-string puts the value of \`name\` in
 
 ## Options
 
-Side annotations have no options of their own. They use the `style` option of [annotations](/starlight-codeblocks/features/annotations/#options), and a block can set its own with `annotations.style="outline"`. `annotations: false` turns them off together with annotations:
+<Options />
+
+A code block can set its own `codeSide`, `notes` and `layout` on its fence line. The short name and the option name do the same: `notes="card"` or `annotations.notes="card"`. To draw the notes of every side annotation as cards inside the block:
 
 ```js title="astro.config.mjs"
 codeblocks({
-  annotations: false,
+  annotations: { notes: 'card', layout: 'frame' },
 });
 ```
+
+The numbers of the notes use the `style` option of [annotations](/starlight-codeblocks/features/annotations/#options), and a block can set its own with `annotations.style="outline"`. `annotations: false` turns side annotations off together with annotations.
 
 <LinkCard title="Configuration" description="Learn how to set options for the whole site, or for a single code block." href="/starlight-codeblocks/configuration/" />
 

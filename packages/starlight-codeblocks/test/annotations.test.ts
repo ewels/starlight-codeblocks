@@ -101,6 +101,29 @@ test('notes="card" and layout="frame" mark side annotations, and warn without an
   expect(popover.warnings.join('\n')).toContain('needs `annotations="side"`');
 });
 
+test('the site sets codeSide, notes and layout for side annotations, and a block can set its own', async () => {
+  const note = 'x = 1  # [!annotate] Note';
+  const site = { annotations: { codeSide: 'right', notes: 'card', layout: 'frame' } } as const;
+  const all = await render(block('py annotations="side"', note), site);
+  expect(all.html).toContain(
+    'class="scb-side scb-side-600 scb-side-code-right scb-side-cards scb-side-frame not-content"',
+  );
+  const back = await render(block('py annotations="side" codeSide="left" notes="bar" layout="beside"', note), site);
+  expect(back.html).toContain('class="scb-side scb-side-600 not-content"');
+  expect(back.warnings).toEqual([]);
+  const full = await render(
+    block('py annotations="side" annotations.notes="bar" annotations.layout="beside"', note),
+    site,
+  );
+  expect(full.html).toContain('class="scb-side scb-side-600 scb-side-code-right not-content"');
+  const bad = await render(block('py annotations="side" annotations.layout="inside"', note), site);
+  expect(bad.warnings.join('\n')).toContain('`annotations.layout="inside"` must be `"beside"` or `"frame"`');
+  expect(bad.html).toContain('scb-side-frame');
+  const popover = await render(block('py', note), site);
+  expect(popover.html).not.toContain('scb-side');
+  expect(popover.warnings).toEqual([]);
+});
+
 test('layout="frame" picks the width from the 60% of the block that the code gets', async () => {
   const line = `x = ${'1'.repeat(29)}  # [!annotate] Note`;
   const plain = await render(block('py annotations="side"', line));

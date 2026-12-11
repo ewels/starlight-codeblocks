@@ -6,6 +6,7 @@ description: Prose steps beside a code block that stays in view, focuses the lin
 import { LinkButton, LinkCard } from '@astrojs/starlight/components';
 import { Scrollycoding, Step } from 'starlight-codeblocks/components';
 import Example from '../../../components/Example.astro';
+import Options from '../../../components/Options.astro';
 
 Tutorials often explain a file one piece at a time, and repeat the whole block every time the code changes. Scrollycoding keeps one block in view next to your explanation. Readers scroll or click through the steps, and the block focuses the lines that the step talks about. When a step changes the code, the block animates to the new version, so readers can watch each change happen.
 
@@ -94,10 +95,10 @@ Scroll down the page. The block stays below the site header, and each step that 
 | `title="<text>"` | On `<Step>` |
 | `icon="<name>"` | On `<Step>`, with `title` |
 | A code block between two steps | After a `<Step>` |
-| `codeSide="left"` | On `<Scrollycoding>` |
+| `codeSide="left"`, `codeSide="right"` | On `<Scrollycoding>` |
 | `gap="<length>"` | On `<Scrollycoding>` |
-| `layout="frame"` | On `<Scrollycoding>` |
-| `steps="bar"` | On `<Scrollycoding>` |
+| `layout="beside"`, `layout="frame"` | On `<Scrollycoding>` |
+| `steps="card"`, `steps="bar"` | On `<Scrollycoding>` |
 
 Import both components at the top of the MDX file:
 
@@ -393,11 +394,13 @@ def total(items, discount=0):
 
 ## Options
 
-Scrollycoding has no options. To turn the feature off for the whole site, set `scrollycoding` to `false`:
+<Options />
+
+A `<Scrollycoding>` can set its own with the attribute of the same name. To draw the steps of every `<Scrollycoding>` on the site with bars:
 
 ```js title="astro.config.mjs"
 codeblocks({
-  scrollycoding: false,
+  scrollycoding: { steps: 'bar' },
 });
 ```
 
