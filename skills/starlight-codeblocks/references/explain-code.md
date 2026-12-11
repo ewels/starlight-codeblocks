@@ -174,7 +174,7 @@ Use for a tutorial that shows the same file several times, with changes each tim
 | `step="<text>"` | Code block fence line of each step: the label of the step. Optional. |
 | `start="last"` or `start={N}` | On `<CodeWalkthrough>`: the step that it opens on, counted from 1. Optional. |
 | `controls="top"`, `controls="bottom"` or `controls="both"` | On `<CodeWalkthrough>`: the steps in the title bar, the Previous and Next row under the block, or both (default). Optional. |
-| `stepper="numbers"`, `stepper="labels"` or `stepper="auto"` | On `<CodeWalkthrough>`: numbers (default) or the `step` labels in the title bar. `auto` shows the labels when every step has one, and numbers when the labels do not fit in the title bar. Optional. |
+| `stepper="numbers"`, `stepper="labels"` or `stepper="auto"` | On `<CodeWalkthrough>`: numbers (default) or the `step` labels in the title bar. `labels` wraps the labels to a second row when they do not fit. `auto` shows the labels when every step has one, and numbers when the labels do not fit in the title bar. Optional. |
 
 ````mdx
 import { CodeWalkthrough } from 'starlight-codeblocks/components';

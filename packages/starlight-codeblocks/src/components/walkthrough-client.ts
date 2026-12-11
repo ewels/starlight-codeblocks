@@ -7,6 +7,7 @@ const S = 'scb-steps';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 const roots = new Map<number, HTMLElement[]>();
+const observers = new Map<number, ResizeObserver>();
 let ids = 0;
 
 function setup(root: HTMLElement) {
@@ -17,10 +18,11 @@ function setup(root: HTMLElement) {
   const id = ids++;
   for (const group of groups) group.dataset.scbStepsOf = String(id);
   roots.set(id, groups);
-  const live = root.querySelector(':scope > [aria-live]');
+  const live = root.querySelector<HTMLElement>(':scope > [aria-live]');
+  const names = JSON.parse(live?.dataset.scbTexts ?? '[]') as string[];
   let current = groups.findIndex((group) => group.classList.contains(`${S}-current`));
   let stop = () => {};
-  const relabel = fitLabels(root, groups, () => current);
+  const relabel = fitLabels(root, groups, () => current, id);
 
   const go = (k: number, control?: string, motion = true) => {
     if (k === current || k < 0 || k >= groups.length) return;
@@ -30,8 +32,7 @@ function setup(root: HTMLElement) {
     const old = motion && !reduce.matches && steps[from] && steps[k] ? snapshot(groups[from]) : undefined;
     groups[from].classList.remove(`${S}-current`);
     groups[k].classList.add(`${S}-current`);
-    const dot = groups[k].querySelector<HTMLElement>(`[data-scb-steps-go="${k}"]`);
-    if (live) live.textContent = dot?.getAttribute('aria-label') ?? '';
+    if (live) live.textContent = names[k] ?? '';
     relabel();
     if (control) focus(groups[k], control, k);
     if (old) stop = animate(groups[k], steps[from], steps[k], old);
@@ -57,7 +58,7 @@ function setup(root: HTMLElement) {
 }
 
 /** Shows the numbers in place of the labels while the labels make the title bar wrap or overflow. */
-function fitLabels(root: HTMLElement, groups: HTMLElement[], current: () => number) {
+function fitLabels(root: HTMLElement, groups: HTMLElement[], current: () => number, id: number) {
   const steppers = root.querySelectorAll(`[data-scb-steps-auto]`);
   if (steppers.length === 0) return () => {};
   const relabel = () => {
@@ -72,18 +73,23 @@ function fitLabels(root: HTMLElement, groups: HTMLElement[], current: () => numb
     named(header.offsetHeight <= height && header.scrollWidth <= header.clientWidth);
   };
   let width = -1;
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     if (root.offsetWidth === width) return;
     width = root.offsetWidth;
     relabel();
-  }).observe(root);
+  });
+  observer.observe(root);
+  observers.set(id, observer);
   document.fonts.ready.then(relabel);
   return relabel;
 }
 
+/** Focuses the same control in the new step, else its step button, else the other of Previous and Next. */
 function focus(group: Element, control: string, k: number) {
-  const same = group.querySelector<HTMLButtonElement>(`[data-scb-steps-go="${control}"]`);
-  (same && !same.disabled ? same : group.querySelector<HTMLElement>(`[data-scb-steps-go="${k}"]`))?.focus();
+  for (const go of [control, k, control === 'next' ? 'prev' : 'next']) {
+    const button = group.querySelector<HTMLButtonElement>(`[data-scb-steps-go="${go}"]`);
+    if (button && !button.disabled) return button.focus();
+  }
 }
 
 function goTarget(event: Event) {
@@ -105,7 +111,7 @@ function arrow(event: KeyboardEvent) {
  * goes to, without the animation.
  */
 function goInCopy(copy: HTMLElement, to: (k: number) => number, control: string) {
-  const k = to(Number(copy.querySelector('[aria-current="step"]')?.getAttribute('data-scb-steps-go')));
+  const k = to(Number(copy.querySelector<HTMLElement>('figure')?.dataset.scbStepsIndex));
   const next = roots.get(Number(copy.dataset.scbStepsOf))?.[k];
   if (!next) return;
   swapInto(copy, next);
@@ -116,7 +122,12 @@ let listening = false;
 
 const init = () => {
   // A view transition removes the walkthroughs of the page before.
-  for (const [id, groups] of roots) if (!groups[0]?.isConnected) roots.delete(id);
+  for (const [id, groups] of roots) {
+    if (groups[0]?.isConnected) continue;
+    roots.delete(id);
+    observers.get(id)?.disconnect();
+    observers.delete(id);
+  }
   for (const root of document.querySelectorAll<HTMLElement>('[data-scb-steps]')) setup(root);
   if (listening) return;
   listening = true;

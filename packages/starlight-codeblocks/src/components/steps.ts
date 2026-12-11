@@ -164,6 +164,8 @@ export function codeWalkthrough(
 
   groups.forEach((group, current) => {
     const figure = select('figure', group) as Element;
+    // On the figure, which full screen copies keep in step with the block.
+    figure.properties.dataScbStepsIndex = String(current);
     const header = select('.header', figure);
     if (header && controls !== 'bottom') {
       const steps = h(
@@ -205,5 +207,6 @@ export function codeWalkthrough(
   });
   const data = stepsData(groups);
   markDecorations(root);
-  return `<div class="${S}" data-scb-steps>${toHtml(root)}<div class="sr-only" aria-live="polite"></div><script type="application/json">${data}</script></div>`;
+  const live = toHtml(h('div', { class: 'sr-only', ariaLive: 'polite', dataScbTexts: JSON.stringify(names) }));
+  return `<div class="${S}" data-scb-steps>${toHtml(root)}${live}<script type="application/json">${data}</script></div>`;
 }

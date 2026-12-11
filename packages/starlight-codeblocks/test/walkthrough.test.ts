@@ -89,6 +89,11 @@ test('controls puts the steps in the title bar only, the Previous and Next row o
   expect(bottom).not.toContain('scb-steps-stepper');
   expect(bottom.match(/scb-steps-controls/g)).toHaveLength(3);
   expect(bottom).toContain('<span class="scb-steps-label">Create the app</span>');
+  // Without the step buttons, the script reads the step and its name from these.
+  expect([...bottom.matchAll(/<figure[^>]* data-scb-steps-index="(\d)"/g)].map((m) => m[1])).toEqual(['0', '1', '2']);
+  expect(bottom).toContain(
+    '<div class="sr-only" aria-live="polite" data-scb-texts="[&#x22;Step 1: Create the app&#x22;,&#x22;Step 2: Parse JSON bodies&#x22;,&#x22;Step 3&#x22;]"></div>',
+  );
   const bad = codeWalkthrough(raw, 1, (m) => warnings.push(m), undefined, { controls: 'side' });
   expect(bad).toContain('scb-steps-stepper');
   expect(bad).toContain('scb-steps-controls');
@@ -230,6 +235,8 @@ test("the step colours meet their contrast targets, and a new line takes the the
     const bg = get('codeBackground');
     expect(getColorContrast(get('codeblocksWalkthrough.stepBorder'), bg), name).toBeGreaterThanOrEqual(3);
     expect(getColorContrast(get('codeblocksWalkthrough.doneForeground'), bg), name).toBeGreaterThanOrEqual(4.5);
+    // Labelled steps sit on the code background, not on the title bar.
+    expect(getColorContrast(get('codeblocks.mutedForeground'), bg), name).toBeGreaterThanOrEqual(4.5);
   }
   const resolved = await styleVariants();
   expect(resolved.map((v) => v.resolvedStyleSettings.get('codeblocksWalkthrough.themeIndex' as never))).toEqual([
@@ -250,6 +257,17 @@ test('the label hides next to the stepper in a narrow container, not in a narrow
   expect(css).toMatch(
     /@container \(max-width: 480px\) \{\s*\.scb-steps-head:has\(> \.scb-steps-stepper\) > \.scb-steps-label \{ display: none; \}/,
   );
+});
+
+test('labels sit on the code background and hide the label only on screen with scripting; numbers do not wrap', () => {
+  const css = String((pluginWalkthrough().baseStyles as (c: unknown) => string)({ cssVar: (k: string) => k }));
+  expect(css).toMatch(/\.scb-steps-named \{[^}]*background: codeBackground;/);
+  expect(css).toMatch(/\.scb-steps-stepper \{ display: flex; align-items: center; \}/);
+  expect(css).not.toMatch(/\.scb-steps-stepper[^{]*\{[^}]*wrap/);
+  const screen = css.slice(css.indexOf('@media screen and (scripting: enabled)'));
+  const hide = '.scb-steps-head:has(> .scb-steps-named) > .scb-steps-label { display: none; }';
+  expect(css.split(hide)).toHaveLength(2);
+  expect(screen).toContain(hide);
 });
 
 test('the animation reads the duration as a CSS time', () => {

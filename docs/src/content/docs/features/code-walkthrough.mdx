@@ -440,7 +440,7 @@ workflow {
   - When the mouse cursor is on a step, its border changes colour. This is true for earlier steps and the current step too.
   - A row under the block shows the **Previous** and **Next** buttons, with the step count between them, such as "Step 2 of 3".
   - When the steps are narrower than 480 px, the label is hidden. If the label is too long for the title bar, it ends with an ellipsis.
-  - With `stepper="labels"`, the steps are one row of buttons with the labels, and only the current step is filled. The label does not show again after the title.
+  - With `stepper="labels"`, the steps are a row of buttons with the labels, and only the current step is filled. If the buttons do not fit in the title bar, they wrap to a second row. The label does not show again after the title.
   - With `controls="top"`, the row under the block is not there. With `controls="bottom"`, the title bar shows the title and the label, and no steps.
 - Moving between steps:
   - The walkthrough opens on the step that `start` gives. The page shows that step from the first paint, before the script runs.
@@ -481,7 +481,6 @@ codeblocks({
   walkthrough: { controls: 'top', stepper: 'auto' },
 });
 ```
-
 
 `start`, `controls` and `stepper` on a `<CodeWalkthrough>` override the site settings for that walkthrough. For example, `start={1}` opens it on the first step. To turn the feature off for the whole site, set `walkthrough` to `false`:
 

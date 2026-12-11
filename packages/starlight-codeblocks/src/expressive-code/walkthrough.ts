@@ -65,8 +65,8 @@ export function pluginWalkthrough(): CodeblocksPlugin {
   padding-inline: 14px;
 }
 .frame:not(.has-title) .${S}-head { padding-inline-start: 0; }
-.${S}-stepper { display: flex; align-items: center; min-width: 0; }
-.${S}-stepper:not(.${S}-named) { flex-wrap: wrap; row-gap: 4px; }
+.${S}-stepper { display: flex; align-items: center; }
+.${S}-named, [data-scb-steps-auto] { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
 .${S}-dot {
   box-sizing: border-box;
   display: grid;
@@ -101,9 +101,12 @@ export function pluginWalkthrough(): CodeblocksPlugin {
 .${S}-line.${S}-done { background: ${cssVar('codeblocks.accent')}; }
 /* Labelled steps: a segmented control, where only the current step stands out. */
 .${S}-named {
+  row-gap: 0;
   padding: 1.5px;
   border: 1.5px solid ${cssVar('codeblocksWalkthrough.stepBorder')};
-  border-radius: 999px;
+  /* Half its height on one row, so that a second row keeps the steps inside the corners. */
+  border-radius: 13px;
+  background: ${cssVar('codeBackground')};
 }
 .${S}-named > .${S}-dot {
   width: auto;
@@ -125,8 +128,6 @@ export function pluginWalkthrough(): CodeblocksPlugin {
   .${S}-named > .${S}-dot[aria-current] { background: Highlight; color: HighlightText; }
 }
 .${S}-named > .${S}-line, .${S}-named .${S}-num, .${S}-stepper:not(.${S}-named) .${S}-name { display: none; }
-/* It would repeat the current step. */
-.${S}-head:has(> .${S}-named) > .${S}-label { display: none; }
 .${S}-label {
   overflow: hidden;
   color: ${cssVar('codeblocks.mutedForeground')};
@@ -197,6 +198,8 @@ export function pluginWalkthrough(): CodeblocksPlugin {
   @container (max-width: 480px) {
     .${S}-head:has(> .${S}-stepper) > .${S}-label { display: none; }
   }
+  /* It would repeat the current step. */
+  .${S}-head:has(> .${S}-named) > .${S}-label { display: none; }
 }
 @media (scripting: none) {
   .${S}-stepper, .${S}-controls { display: none; }
