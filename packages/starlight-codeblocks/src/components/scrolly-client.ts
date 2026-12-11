@@ -20,7 +20,11 @@ function setup(root: HTMLElement) {
   let version = 0;
   let stop = () => {};
   const show = (step: HTMLElement) => {
-    for (const s of steps) s.classList.toggle(`${S}-on`, s === step);
+    for (const s of steps) {
+      s.classList.toggle(`${S}-on`, s === step);
+      if (s === step) s.setAttribute('aria-current', 'step');
+      else s.removeAttribute('aria-current');
+    }
     const v = Number(step.dataset.scbVersion ?? 0);
     const group = versions[v];
     if (!group) return;
@@ -67,6 +71,9 @@ function setup(root: HTMLElement) {
   let pinned: HTMLElement | undefined;
   let moved = 0;
   let lastY = 0;
+  let lastHeight = 0;
+  // Not `moved`: during the transition, the block is only part of the way there.
+  const current = () => (code && Number.parseFloat(getComputedStyle(code).translate.split(' ')[1] ?? '')) || 0;
   const place = (offset: number, smooth: boolean) => {
     offset = Math.round(offset);
     if (!code || offset === moved) return;
@@ -83,12 +90,15 @@ function setup(root: HTMLElement) {
     frame = 0;
     if (gone()) return;
     const scrolled = Math.abs(scrollY - lastY);
+    const height = document.documentElement.scrollHeight;
     // A page that gets shorter, such as when a new version of the code is shorter, scrolls up at its end.
-    const shrunk = scrollY < lastY && scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
+    const shrunk = scrollY < lastY && height < lastHeight && scrollY >= height - innerHeight - 1;
     lastY = scrollY;
+    lastHeight = height;
     if (scrolled >= 1 && !shrunk) {
       pinned = undefined;
-      place(moved > 0 ? Math.max(0, moved - scrolled) : Math.min(0, moved + scrolled), false);
+      const now = current();
+      place(now > 0 ? Math.max(0, now - scrolled) : Math.min(0, now + scrolled), false);
     }
     if (pinned) {
       level(pinned);
@@ -108,14 +118,14 @@ function setup(root: HTMLElement) {
   const activate = (step: HTMLElement) => {
     pinned = step;
     lastY = scrollY;
+    lastHeight = document.documentElement.scrollHeight;
     if (!step.classList.contains(`${S}-on`)) show(step);
     level(step);
   };
   function level(step: HTMLElement) {
     if (!code || !grid) return;
     const box = code.getBoundingClientRect();
-    // Not `moved`: during the transition, the block is only part of the way there.
-    const now = Number.parseFloat(getComputedStyle(code).translate.split(' ')[1] ?? '') || 0;
+    const now = current();
     const [top, bottom] = [box.top - now, box.bottom - now];
     const area = grid.getBoundingClientRect();
     const { top: stepTop, height } = step.getBoundingClientRect();
@@ -131,6 +141,10 @@ function setup(root: HTMLElement) {
   const measure = () => {
     if (gone()) return;
     const height = code?.offsetHeight ?? 0;
+    if (!height) {
+      pinned = undefined;
+      place(0, false);
+    }
     for (const step of steps) {
       if (height) step.tabIndex = 0;
       else step.removeAttribute('tabindex');
@@ -171,6 +185,8 @@ function setup(root: HTMLElement) {
       moving = false;
     }
     if (!wide()) return;
+    pinned = undefined;
+    place(0, false);
     show(step);
     // After the permalinks script scrolls to the line, which in the sticky column need not reach the step.
     requestAnimationFrame(() =>
@@ -192,11 +208,14 @@ function setup(root: HTMLElement) {
     const step = stepOf(event);
     if (event.key === 'Enter' && step === event.target) activate(step);
   });
-  // Not from a mouse, which also focuses a link that it clicks.
+  // Not from a mouse, which also focuses a link that it clicks. A frame later, so that the scroll that brings the
+  // focused element into view does not count as the reader's.
   root.addEventListener('focusin', (event) => {
     const step = steps.find((s) => s.contains(event.target as Element));
-    if (step && wide() && (event.target as Element).matches(':focus-visible')) activate(step);
+    if (step && wide() && (event.target as Element).matches(':focus-visible'))
+      requestAnimationFrame(() => step.contains(document.activeElement) && activate(step));
   });
+  steps.find((s) => s.classList.contains(`${S}-on`))?.setAttribute('aria-current', 'step');
   // A permalink can target a line before this script is ready.
   const target = root.querySelector('.scb-permalink-target');
   if (target) reveal(target);

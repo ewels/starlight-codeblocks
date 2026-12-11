@@ -178,6 +178,24 @@ test.describe('wide layout', () => {
     await expect(sticky(page)).toHaveCSS('translate', 'none');
     await page.keyboard.press('Enter');
     await expect(last).toHaveClass(/scb-scrolly-on/);
+    await expect(last).toHaveAttribute('aria-current', 'step');
+    await expect(steps(page).nth(3)).not.toHaveAttribute('aria-current');
+  });
+
+  test('a step that Tab brings into view stays active', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await centre(page, 0, 0);
+    await steps(page).first().focus();
+    await expect(steps(page).first()).toHaveAttribute('aria-current', 'step');
+    const next = steps(page).nth(1);
+    await next.evaluate((step) =>
+      window.scrollBy({ top: step.getBoundingClientRect().top - innerHeight - 50, behavior: 'instant' }),
+    );
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+    await expect(next).toHaveClass(/scb-scrolly-on/);
+    await page.waitForTimeout(400);
+    await expect(next).toHaveClass(/scb-scrolly-on/);
   });
 });
 
