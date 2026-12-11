@@ -134,7 +134,13 @@ export interface CodeblocksOptions {
   permalinks?: false;
   placeholders?: false | { storage?: 'local' | 'session' | 'none' };
   codeTabs?: false | { control?: 'tabs' | 'menu' };
-  walkthrough?: false | { start?: 1 | 'last' };
+  walkthrough?:
+    | false
+    | {
+        start?: 1 | 'last';
+        controls?: 'top' | 'bottom' | 'both';
+        stepper?: 'numbers' | 'labels' | 'auto';
+      };
   scrollycoding?:
     | false
     | { codeSide?: 'left' | 'right'; steps?: 'card' | 'bar'; layout?: 'beside' | 'frame'; gap?: string };
@@ -692,6 +698,20 @@ export const optionsReference: Record<FeatureName, Feature> = {
         description:
           'The step that each walkthrough opens on: the first or the last. A walkthrough can set its own with `start` on `<CodeWalkthrough>`.',
         valid: (value) => value === 1 || value === 'last',
+      },
+      controls: {
+        type: "'top' | 'bottom' | 'both'",
+        default: 'both',
+        description:
+          'Where the controls go: the numbered steps in the title bar, the Previous and Next row under the block, or both. A walkthrough can set its own with `controls` on `<CodeWalkthrough>`.',
+        valid: oneOf('top', 'bottom', 'both'),
+      },
+      stepper: {
+        type: "'numbers' | 'labels' | 'auto'",
+        default: 'numbers',
+        description:
+          'What the steps in the title bar show: numbers, or the `step` label of each block. `auto` shows the labels when every step has one, and they fit in the title bar; on a narrow screen, it shows the numbers.',
+        valid: oneOf('numbers', 'labels', 'auto'),
       },
     },
   },

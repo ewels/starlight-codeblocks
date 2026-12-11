@@ -177,6 +177,42 @@ test('start="last" opens on the last step, copies it, and Previous animates back
   await expect(shown).toContainText('return "Hello, " + name');
 });
 
+test('controls="top" stepper="auto" shows the labels as the only controls, which fit a phone and take the arrow keys', async ({
+  page,
+}) => {
+  const walk = page.locator('.example:has(.scb-steps-named) [data-scb-steps]');
+  const shown = walk.locator(':scope > .expressive-code:visible');
+  await expect(walk.locator('.scb-steps-controls')).toHaveCount(0);
+  await expect(shown.locator('.scb-steps-label')).toBeHidden();
+  const after = shown.getByRole('button', { name: 'Step 2: After' });
+  await expect(after).toHaveText('After', { useInnerText: true });
+  await expect(after).toHaveAttribute('aria-current', 'step');
+  const header = shown.locator('.header');
+  expect(await header.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  const box = await after.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(20);
+  await after.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(shown.getByRole('button', { name: 'Step 1: Before' })).toHaveAttribute('aria-current', 'step');
+  await expect(shown.getByRole('button', { name: 'Step 1: Before' })).toBeFocused();
+  await expect(shown.locator('pre')).toContainText('return "Hello, " + name');
+});
+
+test('stepper="auto" shows numbers while the labels do not fit in the title bar', async ({ page }) => {
+  const walk = page.locator('.example:has([data-scb-steps-auto]) [data-scb-steps]');
+  const stepper = walk.locator(':scope > .expressive-code:visible [data-scb-steps-auto]');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(stepper).toHaveClass(/scb-steps-named/);
+  await walk.evaluate((root) => {
+    for (const name of root.querySelectorAll('.scb-steps-name')) name.textContent = 'A much longer label';
+  });
+  await page.setViewportSize({ width: 340, height: 700 });
+  await expect(stepper).not.toHaveClass(/scb-steps-named/);
+  await expect(stepper.getByRole('button', { name: 'Step 2: After' })).toHaveText('2', { useInnerText: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(stepper).toHaveClass(/scb-steps-named/);
+});
+
 test('on a zoomed page, a token that moves starts where it was', async ({ page }) => {
   test.skip(reduced(), 'Nothing moves.');
   await page.evaluate(() => {

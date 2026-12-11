@@ -112,15 +112,24 @@ function startIndex(start: number | string, total: number, warn: (message: strin
   return 0;
 }
 
+const CONTROLS = ['top', 'bottom', 'both'];
+const STEPPERS = ['numbers', 'labels', 'auto'];
+
+export interface StepsLayout {
+  controls?: string;
+  stepper?: string;
+}
+
 /**
- * Turns the blocks that Expressive Code rendered inside `<CodeWalkthrough>` into steps: adds the numbered steps
- * to each title bar, a Previous/Next/counter row under each block, and keys the tokens for the animation.
+ * Turns the blocks that Expressive Code rendered inside `<CodeWalkthrough>` into steps: adds the steps to each
+ * title bar, a Previous/Next/counter row under each block, and keys the tokens for the animation.
  */
 export function codeWalkthrough(
   html: string,
   start: number | string = 1,
   warn: (message: string) => void = console.warn,
   say: Say = componentTexts(undefined),
+  { controls = 'both', stepper = 'numbers' }: StepsLayout = {},
 ): string {
   const root = fromHtml(html, { fragment: true });
   removeAutoExpandable(root);
@@ -139,14 +148,33 @@ export function codeWalkthrough(
     label ? say('walkthrough.stepWithLabel', { step: i + 1, label }) : say('walkthrough.step', { step: i + 1 }),
   );
   const first = startIndex(start, groups.length, warn);
+  if (!CONTROLS.includes(controls)) {
+    warn(
+      `\`<CodeWalkthrough controls="${controls}">\`: \`controls\` must be \`"top"\`, \`"bottom"\` or \`"both"\`. The walkthrough shows both.`,
+    );
+    controls = 'both';
+  }
+  if (!STEPPERS.includes(stepper)) {
+    warn(
+      `\`<CodeWalkthrough stepper="${stepper}">\`: \`stepper\` must be \`"numbers"\`, \`"labels"\` or \`"auto"\`. The steps show numbers.`,
+    );
+    stepper = 'numbers';
+  }
+  const named = stepper === 'labels' || (stepper === 'auto' && labels.every(Boolean));
 
   groups.forEach((group, current) => {
     const figure = select('figure', group) as Element;
     const header = select('.header', figure);
-    if (header) {
-      const stepper = h(
+    if (header && controls !== 'bottom') {
+      const steps = h(
         'span',
-        { class: `${S}-stepper scb-no-print`, role: 'group', ariaLabel: say('walkthrough.steps') },
+        {
+          class: `${S}-stepper${named ? ` ${S}-named` : ''} scb-no-print`,
+          role: 'group',
+          ariaLabel: say('walkthrough.steps'),
+          // The script shows the numbers when the labels do not fit in the title bar.
+          dataScbStepsAuto: named && stepper === 'auto' ? '' : undefined,
+        },
         groups.flatMap((_, i) => {
           const done = i <= current ? ` ${S}-done` : '';
           const dot = h(
@@ -158,15 +186,21 @@ export function codeWalkthrough(
               ariaLabel: names[i],
               ariaCurrent: i === current ? 'step' : undefined,
             },
-            String(i + 1),
+            named
+              ? [
+                  h('span', { class: `${S}-name` }, labels[i] || String(i + 1)),
+                  h('span', { class: `${S}-num` }, String(i + 1)),
+                ]
+              : String(i + 1),
           );
           return i === 0 ? [dot] : [h('span', { class: `${S}-line${done}`, ariaHidden: 'true' }), dot];
         }),
       );
-      stepsHead(header).children.unshift(stepper);
+      stepsHead(header).children.unshift(steps);
       nameFigure(figure, say('block.name'));
     }
-    group.children.push(controlsRow(current, groups.length, say));
+    // Without a title bar, the row is the only way between the steps.
+    if (controls !== 'top' || !header) group.children.push(controlsRow(current, groups.length, say));
     if (current === first) addClassName(group, `${S}-current`);
   });
   const data = stepsData(groups);

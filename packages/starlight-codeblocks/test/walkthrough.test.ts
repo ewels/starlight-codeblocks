@@ -78,6 +78,51 @@ test('adds numbered steps and Previous and Next to each title bar, with the firs
   ]);
 });
 
+test('controls puts the steps in the title bar only, the Previous and Next row only, or both', async () => {
+  const rendered = await Promise.all(steps.map((b) => render(b)));
+  const raw = rendered.map((r) => r.rawHtml).join('\n');
+  const warnings: string[] = [];
+  const top = codeWalkthrough(raw, 1, undefined, undefined, { controls: 'top' });
+  expect(top).toContain('scb-steps-stepper');
+  expect(top).not.toContain('scb-steps-controls');
+  const bottom = codeWalkthrough(raw, 1, undefined, undefined, { controls: 'bottom' });
+  expect(bottom).not.toContain('scb-steps-stepper');
+  expect(bottom.match(/scb-steps-controls/g)).toHaveLength(3);
+  expect(bottom).toContain('<span class="scb-steps-label">Create the app</span>');
+  const bad = codeWalkthrough(raw, 1, (m) => warnings.push(m), undefined, { controls: 'side' });
+  expect(bad).toContain('scb-steps-stepper');
+  expect(bad).toContain('scb-steps-controls');
+  expect(warnings).toEqual([expect.stringContaining('`controls` must be')]);
+  // Without a title bar, the row stays, so that readers can still change the step.
+  const untitled = await Promise.all(['a()', 'b()'].map((code) => render(block('', code), { walkthrough: false })));
+  const noBar = untitled.map((r) => r.rawHtml.replace(/<figcaption[\s\S]*?<\/figcaption>/, '')).join('\n');
+  expect(codeWalkthrough(noBar, 1, undefined, undefined, { controls: 'top' })).toContain('scb-steps-controls');
+});
+
+test('stepper shows the step labels as a segmented control, with auto only when every step has one', async () => {
+  const pair = [block('title="a.js" step="Before"', 'a()'), block('title="a.js" step="After"', 'b()')];
+  const raw = (await Promise.all(pair.map((b) => render(b)))).map((r) => r.rawHtml).join('\n');
+  const labelled = codeWalkthrough(raw, 1, undefined, undefined, { stepper: 'auto' });
+  expect(labelled).toContain('class="scb-steps-stepper scb-steps-named scb-no-print scb-deco"');
+  expect(labelled).toContain('data-scb-steps-auto=""');
+  // Each step has its number too, for the script to show when the labels do not fit.
+  expect(labelled).toContain(
+    'aria-label="Step 1: Before" aria-current="step"><span class="scb-steps-name">Before</span><span class="scb-steps-num">1</span></button>',
+  );
+  expect(labelled).toContain('<span class="scb-steps-name">After</span><span class="scb-steps-num">2</span>');
+  expect(codeWalkthrough(raw, 1)).toContain('aria-current="step">1</button>');
+  expect(codeWalkthrough(raw, 1)).not.toContain('data-scb-steps-auto');
+  // One step has no label.
+  const mixed = (await Promise.all(steps.map((b) => render(b)))).map((r) => r.rawHtml).join('\n');
+  const auto = codeWalkthrough(mixed, 1, undefined, undefined, { stepper: 'auto' });
+  expect(auto).not.toContain('scb-steps-named');
+  expect(auto).not.toContain('data-scb-steps-auto');
+  const forced = codeWalkthrough(mixed, 1, undefined, undefined, { stepper: 'labels' });
+  expect(forced).not.toContain('data-scb-steps-auto');
+  expect(forced).toContain('<span class="scb-steps-name">3</span>');
+  expect(forced).toContain('<span class="scb-steps-name">Parse JSON bodies</span>');
+});
+
 test('start opens on the last step or on a step number, also in quotes, and leaves the steps and their tokens as they are', async () => {
   const base = await renderSteps();
   const currentStep = (html: string) =>

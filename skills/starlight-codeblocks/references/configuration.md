@@ -48,7 +48,7 @@ codeblocks({ only: ['focus', 'codeTabs'], codeTabs: { control: 'menu' } });
 | `permalinks` | None | Line permalinks |
 | `placeholders` | `storage`: `'local'`, `'session'` or `'none'`, default `'local'` | Fill-in placeholders |
 | `codeTabs` | `control`: `'tabs'` or `'menu'`, default `'tabs'` | Code tabs |
-| `walkthrough` | `start`: `1` (default) or `'last'`, the step that each walkthrough opens on | Code walkthrough |
+| `walkthrough` | `start`: `1` (default) or `'last'`, the step that each walkthrough opens on. `controls`: `'both'` (default), `'top'` or `'bottom'`. `stepper`: `'numbers'` (default), `'labels'` or `'auto'` | Code walkthrough |
 | `scrollycoding` | None | Scrollycoding |
 | `inlineHighlighting` | `defaultLanguage`: default `false` | Inline code highlighting |
 | `runnable` | `runtimes`: language to module path, added to the built-in Python, JavaScript and TypeScript runtimes, or replacing them. `timeout`: default `10000` ms, at most `2147483647`. `label`: default `'Run code'`, or its translation; it replaces the translations. `againLabel`: deprecated, does nothing. `button`: `'below'` (default), `'title'` or `'both'`. `buttonStyle`: `'pill'` (default) or `'link'`. `outputDelay`: default `200` ms. `outputLabel`: `true` shows an **Output** label above the output (default `false`) | Run code |

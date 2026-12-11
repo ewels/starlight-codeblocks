@@ -20,6 +20,7 @@ function setup(root: HTMLElement) {
   const live = root.querySelector(':scope > [aria-live]');
   let current = groups.findIndex((group) => group.classList.contains(`${S}-current`));
   let stop = () => {};
+  const relabel = fitLabels(root, groups, () => current);
 
   const go = (k: number, control?: string, motion = true) => {
     if (k === current || k < 0 || k >= groups.length) return;
@@ -31,6 +32,7 @@ function setup(root: HTMLElement) {
     groups[k].classList.add(`${S}-current`);
     const dot = groups[k].querySelector<HTMLElement>(`[data-scb-steps-go="${k}"]`);
     if (live) live.textContent = dot?.getAttribute('aria-label') ?? '';
+    relabel();
     if (control) focus(groups[k], control, k);
     if (old) stop = animate(groups[k], steps[from], steps[k], old);
   };
@@ -52,6 +54,31 @@ function setup(root: HTMLElement) {
     go(stepOf(target), undefined, false);
     scrollTo(target, 'center');
   }
+}
+
+/** Shows the numbers in place of the labels while the labels make the title bar wrap or overflow. */
+function fitLabels(root: HTMLElement, groups: HTMLElement[], current: () => number) {
+  const steppers = root.querySelectorAll(`[data-scb-steps-auto]`);
+  if (steppers.length === 0) return () => {};
+  const relabel = () => {
+    const header = groups[current()].querySelector<HTMLElement>('figcaption');
+    if (!header) return;
+    const named = (on: boolean) => {
+      for (const stepper of steppers) stepper.classList.toggle(`${S}-named`, on);
+    };
+    named(false);
+    const height = header.offsetHeight;
+    named(true);
+    named(header.offsetHeight <= height && header.scrollWidth <= header.clientWidth);
+  };
+  let width = -1;
+  new ResizeObserver(() => {
+    if (root.offsetWidth === width) return;
+    width = root.offsetWidth;
+    relabel();
+  }).observe(root);
+  document.fonts.ready.then(relabel);
+  return relabel;
 }
 
 function focus(group: Element, control: string, k: number) {
