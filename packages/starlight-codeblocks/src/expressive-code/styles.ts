@@ -345,6 +345,13 @@ figure:has(.ec-line > .gutter > .ln) { --scb-gutter: calc(var(--lnWidth, 2ch) + 
   font: 0.75rem/1.4 ${cssVar('codeFontFamily')};
   color: ${cssVar('codeForeground')};
 }
+/* Labels rarely have descenders, so centring the line box sets the capitals high. Trim to the capitals, same height. */
+@supports (text-box: trim-both cap alphabetic) {
+  .${PREFIX}-btn {
+    text-box: trim-both cap alphabetic;
+    padding-block: calc(3px + (1.4em - 1cap) / 2);
+  }
+}
 .${PREFIX}-btn:hover {
   background: color-mix(in srgb, ${cssVar('codeForeground')} 13%, transparent);
 }
