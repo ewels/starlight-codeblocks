@@ -114,7 +114,9 @@ function setup(root: HTMLElement) {
   function level(step: HTMLElement) {
     if (!code || !grid) return;
     const box = code.getBoundingClientRect();
-    const [top, bottom] = [box.top - moved, box.bottom - moved];
+    // Not `moved`: during the transition, the block is only part of the way there.
+    const now = Number.parseFloat(getComputedStyle(code).translate.split(' ')[1] ?? '') || 0;
+    const [top, bottom] = [box.top - now, box.bottom - now];
     const area = grid.getBoundingClientRect();
     const { top: stepTop, height } = step.getBoundingClientRect();
     const want = stepTop + height / 2 - (top + line - stuck);
