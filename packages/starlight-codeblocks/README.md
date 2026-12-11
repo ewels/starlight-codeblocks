@@ -6,7 +6,7 @@ A Starlight and Astro plugin that adds 29 features to code blocks, such as focus
 
 Using an agent? [Point it at the bundled skill](https://ewels.github.io/starlight-codeblocks/agent-skill/).
 
-## Install
+# Install
 
 Add the package to the site:
 
@@ -39,11 +39,11 @@ On a Starlight site in more than one language, the buttons and labels of the plu
 
 The [documentation](https://ewels.github.io/starlight-codeblocks/) has a page for each feature, with live examples, and a reference for every option.
 
-## Features
+# Features
 
 Each section below shows the smallest syntax for a feature and how it looks to readers. Open a section to see it.
 
-### Explain code
+## Explain code
 
 <details>
 <summary>Inline callouts</summary>
@@ -158,7 +158,7 @@ import { CodeWalkthrough } from 'starlight-codeblocks/components';
 
 </details>
 
-### Draw attention
+## Draw attention
 
 <details>
 <summary>Focus</summary>
@@ -226,7 +226,7 @@ The [base case](#mention:base) stops the recursion.
 
 </details>
 
-### Make code easier to read
+## Make code easier to read
 
 <details>
 <summary>Hidden lines</summary>
@@ -394,7 +394,7 @@ Let readers switch a diff block to a split view, with the old code on the left a
 
 </details>
 
-### Link code
+## Link code
 
 <details>
 <summary>Code links</summary>
@@ -446,7 +446,7 @@ Give a code block line numbers that link to each line, so readers can share a li
 
 </details>
 
-### Adapt to the reader
+## Adapt to the reader
 
 <details>
 <summary>Code tabs</summary>
@@ -490,7 +490,7 @@ Turn placeholders such as `YOUR_TOKEN` into fields, so readers type their own va
 
 </details>
 
-### Copy and run
+## Copy and run
 
 <details>
 <summary>Smart shell copy</summary>
@@ -540,6 +540,6 @@ Add a Run code button that runs the example in the browser and shows the output 
 
 </details>
 
-## Licence
+# Licence
 
 MIT

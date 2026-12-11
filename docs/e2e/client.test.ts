@@ -56,10 +56,18 @@ test.describe('client module loader', () => {
 });
 
 test.describe('positioning helper', () => {
-  const position = ts.transpileModule(
-    readFileSync(new URL('../../packages/starlight-codeblocks/src/client/shared/position.ts', import.meta.url), 'utf8'),
-    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
-  ).outputText;
+  const transpile = (name: string) =>
+    ts
+      .transpileModule(
+        readFileSync(
+          new URL(`../../packages/starlight-codeblocks/src/client/shared/${name}.ts`, import.meta.url),
+          'utf8',
+        ),
+        { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+      )
+      .outputText.replaceAll(/from '\.\/(\w+)\.ts'/g, "from './$1.js'");
+  const position = transpile('position');
+  const zoom = transpile('zoom');
   const html = `<style>body { margin: 0 } .expressive-code { ${floatStyles} } #anchor { position: fixed }</style>
 <div class="expressive-code">
   <button id="anchor">1</button>
@@ -77,7 +85,7 @@ test.describe('positioning helper', () => {
               property === 'position-area' ? false : supports(property, value as string)) as typeof CSS.supports;
           });
         }
-        await serve(page, { '/': html, '/position.js': position });
+        await serve(page, { '/': html, '/position.js': position, '/zoom.js': zoom });
         await page.goto(`${origin}/`);
         await page.waitForFunction(() => 'place' in window);
       });
