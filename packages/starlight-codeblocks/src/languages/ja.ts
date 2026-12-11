@@ -37,7 +37,7 @@ export default {
   'playgrounds.rust': 'Rust Playground で開く',
   'playgrounds.newTab': '（新しいタブで開きます）',
   'runnable.run': 'コードを実行',
-  'runnable.again': 'もう一度実行',
+  'runnable.hide': '出力を隠す',
   'runnable.output': '出力',
   'runnable.running': '実行中…',
   'runnable.loading': '{{language}} ランタイムを読み込み中…',

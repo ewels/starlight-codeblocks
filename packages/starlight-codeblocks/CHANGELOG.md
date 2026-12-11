@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Run code: after a run, the button reads **Hide output** and closes the output panel. `runnable.againLabel` is deprecated and does nothing
+
 ## 1.5.1
 
 - Side annotations, scrollycoding: cards, bars and a frame layout ([#54](https://github.com/ewels/starlight-codeblocks/pull/54)), with site options ([#55](https://github.com/ewels/starlight-codeblocks/pull/55))

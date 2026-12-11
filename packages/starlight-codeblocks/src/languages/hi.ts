@@ -41,7 +41,7 @@ export default {
   'playgrounds.rust': 'Rust Playground में खोलें',
   'playgrounds.newTab': '(नए टैब में खुलता है)',
   'runnable.run': 'कोड चलाएँ',
-  'runnable.again': 'फिर से चलाएँ',
+  'runnable.hide': 'आउटपुट छिपाएँ',
   'runnable.output': 'आउटपुट',
   'runnable.running': 'चल रहा है…',
   'runnable.loading': '{{language}} रनटाइम लोड हो रहा है…',

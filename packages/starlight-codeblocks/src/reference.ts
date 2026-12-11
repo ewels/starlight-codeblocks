@@ -339,8 +339,7 @@ export const attributesReference: AttributeDoc[] = [
   {
     name: 'runnable.againLabel',
     syntax: ['runnable.againLabel="<text>"'],
-    description:
-      'The text of the button after the first run. It overrides the `runnable.againLabel` option for the block.',
+    description: 'Deprecated, and does nothing. After a run, the button reads **Hide output** and hides the output.',
     page: 'features/run-code',
   },
   {

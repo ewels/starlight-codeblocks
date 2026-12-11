@@ -41,7 +41,7 @@ export default {
   'playgrounds.rust': "Rust Playground'da aç",
   'playgrounds.newTab': '(yeni sekmede açılır)',
   'runnable.run': 'Kodu çalıştır',
-  'runnable.again': 'Yeniden çalıştır',
+  'runnable.hide': 'Çıktıyı gizle',
   'runnable.output': 'Çıktı',
   'runnable.running': 'Çalışıyor…',
   'runnable.loading': '{{language}} çalışma ortamı yükleniyor…',

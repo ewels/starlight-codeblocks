@@ -201,7 +201,7 @@ The highlighted code is a normal `code` element, with the same characters as bef
 
 ### Run code
 
-- The **Run code** button keeps keyboard focus during a run, so readers can run the code again with Enter or Space. While code runs, the button has `aria-disabled`.
+- The **Run code** button keeps keyboard focus during a run, so readers can hide the output with Enter or Space. While code runs, the button has `aria-disabled`. After the first run, it has `aria-expanded`, and it reads **Hide output** while the output shows.
 - The output panel is a polite live region. Screen readers announce the loading message and the output when they change.
 - Standard error has a bar at its start and a hidden "Error:" prefix for screen readers, as well as its colour.
 - The **Run code** button does not print.

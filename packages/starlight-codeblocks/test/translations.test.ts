@@ -173,7 +173,7 @@ test('blocks in a locale get its texts, then the default locale, then English', 
 test('the Run button and the output panel take the texts, but the site and fence labels win', async () => {
   const js = { runnable: { runtimes: { javascript: '/js.js' } } };
   const { html } = await render(block('js runnable runnable.timeout=1000', 'x'), js, [], 'de');
-  expect(html).toContain('data-scb-run-again="Run again">Code ausführen</button>');
+  expect(texts(html, 'class="scb-run ')).toEqual({ run: 'Code ausführen', hide: 'Hide output' });
   expect(texts(html, 'class="scb-run-output"')).toEqual({
     output: 'Result',
     running: 'Läuft…',
@@ -183,10 +183,8 @@ test('the Run button and the output panel take the texts, but the site and fence
     empty: 'The code ran with no output.',
     timeout: 'Nach 1 Sekunde gestoppt.',
   });
-  const site = { runnable: { ...js.runnable, label: 'Try it', againLabel: 'Again' } };
-  expect((await render(block('js runnable', 'x'), site, [], 'de')).html).toContain(
-    'data-scb-run-again="Again">Try it</button>',
-  );
+  const site = { runnable: { ...js.runnable, label: 'Try it' } };
+  expect((await render(block('js runnable', 'x'), site, [], 'de')).html).toContain('>Try it</button>');
   expect((await render(block('js runnable runnable.label="Los"', 'x'), site, [], 'de')).html).toContain(
     '>Los</button>',
   );

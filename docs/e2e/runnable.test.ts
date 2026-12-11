@@ -44,7 +44,8 @@ test('Run loads no runtime until selected, then shows stdout and stderr, and doe
   await expect(panel.locator('.scb-run-label')).toHaveCount(0);
   await expect(stdout).toHaveText('Total: 14');
   await expect(stderr).toHaveText('Error: Sizes of 1 are deprecated.');
-  await expect(button).toHaveText('Run again');
+  await expect(button).toHaveText('Hide output');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect(button).not.toHaveAttribute('aria-disabled');
   expect(await css(stdout, 'color')).not.toBe(await css(stderr, 'color'));
   // Errors carry a bar as well as a colour.
@@ -55,13 +56,17 @@ test('Run loads no runtime until selected, then shows stdout and stderr, and doe
     el.dataset.code = "console.log('changed')";
   });
   await button.click();
+  await expect(panel).toBeEmpty();
+  await expect(button).toHaveText('Run code');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.click();
   await expect(stdout).toHaveText('changed');
 
   await page.emulateMedia({ media: 'print' });
   await expect(button).toBeHidden();
 });
 
-test('works with the keyboard, and keeps the focus on the button', async ({ page }) => {
+test('works with the keyboard, and keeps the focus on the button as it hides the output', async ({ page }) => {
   const block = example(page, JS);
   const button = block.locator('.scb-run');
   await button.focus();
@@ -69,7 +74,10 @@ test('works with the keyboard, and keeps the focus on the button', async ({ page
   await expect(block.locator('.scb-run-stdout')).toHaveText('Total: 14');
   await expect(button).toBeFocused();
   await page.keyboard.press('Space');
-  await expect(button).toHaveText('Run again');
+  await expect(button).toHaveText('Run code');
+  await expect(block.locator('.scb-run-output')).toBeEmpty();
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(block.locator('.scb-run-stdout')).toHaveText('Total: 14');
 });
 
@@ -83,7 +91,7 @@ test('a run stops after the timeout, with a message', async ({ page }) => {
   await expect(block.locator('.scb-run-stderr')).toHaveText('Error: The run stopped after 5 seconds.', {
     timeout: 15_000,
   });
-  await expect(button).toHaveText('Run again');
+  await expect(button).toHaveText('Hide output');
   await expect(button).not.toHaveAttribute('aria-disabled');
 });
 
@@ -97,6 +105,9 @@ test('runs Python with Pyodide in a web worker, shows its errors, and a stop end
   await expect(panel.locator('.scb-run-stdout')).toHaveText('mean 1546, sd 57.6', { timeout: 120_000 });
   // The page stays responsive while Python runs.
   expect(await page.evaluate(() => 1 + 1)).toBe(2);
+  // A second run, after Hide output, reuses the loaded runtime.
+  await block.locator('.scb-run').click();
+  await expect(panel).toBeEmpty();
   await block.locator('.scb-run').click();
   await expect(panel.locator('.scb-run-stdout')).toHaveText('mean 1546, sd 57.6');
   await expect(panel.locator('.scb-run-status')).toHaveCount(0);
@@ -170,7 +181,7 @@ test('scripted output prints a line at a time, and runs no runtime', async ({ pa
   await expect(stdout).toHaveText(/^N E X T F L O W/);
   await expect(stdout).not.toContainText('Hola mundo!');
   await expect(stdout).toHaveText(/Launching hello\.nf[\s\S]*Hola mundo!$/, { timeout: 8_000 });
-  await expect(button).toHaveText('Run again');
+  await expect(button).toHaveText('Hide output');
   expect(requests.filter((u) => u.includes('scb-runtime-'))).toEqual([]);
 });
 

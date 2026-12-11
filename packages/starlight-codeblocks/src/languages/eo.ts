@@ -41,7 +41,7 @@ export default {
   'playgrounds.rust': 'Malfermi en Rust Playground',
   'playgrounds.newTab': '(malfermiĝas en nova langeto)',
   'runnable.run': 'Ruli la kodon',
-  'runnable.again': 'Ruli denove',
+  'runnable.hide': 'Kaŝi la eligon',
   'runnable.output': 'Eligo',
   'runnable.running': 'Rulante…',
   'runnable.loading': 'Ŝargante la rultempan medion de {{language}}…',

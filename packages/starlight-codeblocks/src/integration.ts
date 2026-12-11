@@ -80,6 +80,8 @@ export function codeblocksIntegration({
           return true;
         };
         refreshDigest();
+        if (options.runnable && options.runnable.againLabel !== undefined)
+          logger.warn('The `runnable.againLabel` option does nothing: after a run, the button hides the output.');
         if (list) addMarkdownPlugins(list, mdastPlugins(options, logger), unified);
         const plugins = clientModulePlugins(config.build.assets);
         if (ecConfigOverride) plugins.push(ecConfigPlugin(ecConfigOverride.file));
