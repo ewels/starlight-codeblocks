@@ -1,12 +1,30 @@
 ---
+import { Icon } from 'virtual:starlight-codeblocks/icon';
+
 interface Props {
   /** The lines to focus in this step, as a range such as `6-8`. */
   focus?: string;
   /** The lines to mark in this step, as a range. */
   mark?: string;
+  /** A heading for the step, as on a Starlight `<Card>`. */
+  title?: string;
+  /** The name of a Starlight icon before the title. Starlight sites only. */
+  icon?: string;
 }
 
-const { focus, mark } = Astro.props;
+const { focus, mark, title, icon } = Astro.props;
+if (icon && !title) throw new Error(`<Step icon="${icon}"> in <Scrollycoding>: an icon needs a title.`);
+if (icon && !Icon) throw new Error(`<Step icon="${icon}"> in <Scrollycoding>: icons need Starlight.`);
 ---
 
-<div class="scb-scrolly-step" data-focus={focus} data-mark={mark}><slot /></div>
+<div class="scb-scrolly-step" data-focus={focus} data-mark={mark}>
+  {
+    title && (
+      <p class="scb-scrolly-title">
+        {icon && <Icon name={icon} class="scb-scrolly-icon" size="1.333em" />}
+        <span>{title}</span>
+      </p>
+    )
+  }
+  <slot />
+</div>

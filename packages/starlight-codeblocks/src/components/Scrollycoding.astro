@@ -7,9 +7,16 @@ import { firstOnPage, scrollycoding, scrollyStyles } from './scrolly.ts';
 interface Props {
   /** The side of the code in the two-column layout. The default is `right`. */
   codeSide?: 'left' | 'right';
+  /** The space between the steps in the two-column layout, as a CSS length such as `2rem`. The default is `0.75rem`. */
+  gap?: string;
+  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
+  layout?: 'frame';
 }
 
-const { codeSide } = Astro.props;
+const { codeSide, gap, layout } = Astro.props;
+if (layout !== undefined && layout !== 'frame') {
+  throw new Error(`<Scrollycoding layout="${layout}">: layout must be "frame".`);
+}
 if (codeSide !== undefined && codeSide !== 'left' && codeSide !== 'right') {
   throw new Error(`<Scrollycoding codeSide="${codeSide}">: codeSide must be "left" or "right".`);
 }
@@ -19,6 +26,8 @@ const html = scrollycoding(await Astro.slots.render('default'), {
   interactive,
   animate: options?.walkthrough !== false,
   codeSide,
+  gap,
+  layout,
   say: componentTexts(Astro.locals.t),
 });
 ---
@@ -44,6 +53,36 @@ const html = scrollycoding(await Astro.slots.render('default'), {
   }
   .scb-scrolly-text > :first-child {
     margin-top: 0;
+  }
+  .scb-scrolly-title {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    font-size: var(--sl-text-h4, 1.25rem);
+    line-height: var(--sl-line-height-headings, 1.2);
+    color: var(--sl-color-white, inherit);
+  }
+  /* The icon of Starlight's <Card>, in the same order of colours. */
+  .scb-scrolly-icon {
+    flex-shrink: 0;
+    padding: 0.2em;
+    border: 1px solid var(--scb-scrolly-icon, var(--sl-color-purple));
+    border-radius: 0.25rem;
+    background-color: var(--scb-scrolly-icon-bg, var(--sl-color-purple-low));
+  }
+  .scb-scrolly-step:nth-child(4n + 1) {
+    --scb-scrolly-icon: var(--sl-color-orange);
+    --scb-scrolly-icon-bg: var(--sl-color-orange-low);
+  }
+  .scb-scrolly-step:nth-child(4n + 3) {
+    --scb-scrolly-icon: var(--sl-color-green);
+    --scb-scrolly-icon-bg: var(--sl-color-green-low);
+  }
+  .scb-scrolly-step:nth-child(4n) {
+    --scb-scrolly-icon: var(--sl-color-red);
+    --scb-scrolly-icon-bg: var(--sl-color-red-low);
   }
   .scb-scrolly-text + .expressive-code {
     margin-top: 0.75rem;

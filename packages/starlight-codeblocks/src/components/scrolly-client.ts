@@ -56,6 +56,9 @@ function setup(root: HTMLElement) {
   // the nearest one. Reading the positions on each scroll also catches jumps, such as the End key or an anchor.
   const code = root.querySelector<HTMLElement>(`.${S}-code`);
   const grid = root.querySelector<HTMLElement>(`.${S}-grid`);
+  // In the tall frame, the code of each version sticks inside its frame, so it is what the steps line up with.
+  const tall = root.classList.contains(`${S}-layout-frame`);
+  const codes = tall ? [...root.querySelectorAll<HTMLElement>(`.${S}-code pre > code`)] : [];
   let line = 0;
   let stuck = 0;
   let frame = 0;
@@ -123,7 +126,7 @@ function setup(root: HTMLElement) {
     level(step);
   };
   function level(step: HTMLElement) {
-    if (!code || !grid) return;
+    if (tall || !code || !grid) return;
     const box = code.getBoundingClientRect();
     const now = current();
     const [top, bottom] = [box.top - now, box.bottom - now];
@@ -139,8 +142,10 @@ function setup(root: HTMLElement) {
   }
   const wide = () => (code?.offsetHeight ?? 0) > 0;
   const measure = () => {
-    if (gone()) return;
-    const height = code?.offsetHeight ?? 0;
+    // A new version grows from the old height, which would move the line and pick the old version again.
+    if (gone() || code?.querySelector('pre.scb-steps-animating')) return;
+    const visible = code?.offsetHeight ?? 0;
+    const height = tall && visible ? Math.max(...codes.map((c) => c.offsetHeight)) : visible;
     if (!height) {
       pinned = undefined;
       place(0, false);
@@ -149,7 +154,10 @@ function setup(root: HTMLElement) {
       if (height) step.tabIndex = 0;
       else step.removeAttribute('tabindex');
     }
-    const top = code && height ? Number.parseFloat(getComputedStyle(code).top) || 0 : 0;
+    const sticky = tall ? codes[0] : code;
+    const top = sticky && height ? Number.parseFloat(getComputedStyle(sticky).top) || 0 : 0;
+    const head = root.querySelector<HTMLElement>(`.${S}-code figcaption`)?.offsetHeight ?? 0;
+    root.style.setProperty('--scb-scrolly-head', `${head}px`);
     line = Math.round(height ? Math.min(top + height / 2, (top + innerHeight) / 2) : innerHeight / 2);
     stuck = top;
     root.style.setProperty('--scb-scrolly-line', `${line}px`);

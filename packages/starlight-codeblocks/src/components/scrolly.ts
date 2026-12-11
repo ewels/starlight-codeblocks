@@ -64,6 +64,12 @@ function renameIds(copy: Element, suffix: string) {
     if (typeof properties.href === 'string' && properties.href.startsWith('#')) {
       properties.href = `#${rename(properties.href.slice(1))}`;
     }
+    // SVG paint and clip references, such as the gradients of a file icon.
+    for (const [key, value] of Object.entries(properties)) {
+      if (typeof value === 'string' && value.includes('url(#')) {
+        properties[key] = value.replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${rename(id)})`);
+      }
+    }
     if (typeof properties.style === 'string') {
       properties.style = properties.style.replace(/--([\w-]+)/g, (name, id) =>
         renamed.has(id) ? `--${rename(id)}` : name,
@@ -96,6 +102,10 @@ export interface ScrollyOptions {
   /** `false` changes the code of a new version without the token animation. */
   animate?: boolean;
   codeSide?: 'left' | 'right';
+  /** The space between the steps in the two-column layout, as a CSS length. */
+  gap?: string;
+  /** `frame` puts the steps inside the block, whose frame is as tall as the steps. */
+  layout?: 'frame';
   /** The UI texts, from `componentTexts()`. English by default. */
   say?: Say;
 }
@@ -129,7 +139,7 @@ const is = (node: Element, name: string) => getClassNames(node).includes(name);
  */
 export function scrollycoding(
   html: string,
-  { interactive = true, animate = true, codeSide, say = componentTexts(undefined) }: ScrollyOptions = {},
+  { interactive = true, animate = true, codeSide, gap, layout, say = componentTexts(undefined) }: ScrollyOptions = {},
 ) {
   const root = fromHtml(html, { fragment: true });
   removeAutoExpandable(root);
@@ -220,12 +230,16 @@ export function scrollycoding(
     S,
     `${S}-${sideSize(longestLine(versions), 22 + 192)}`,
     ...(codeSide === 'left' ? [`${S}-code-left`] : []),
+    ...(layout ? [`${S}-layout-${layout}`] : []),
   ];
-  return toHtml(h('div', { className, dataScbScrolly: interactive ? '' : undefined }, [grid]));
+  const style = gap ? `--${S}-gap: ${gap}` : undefined;
+  return toHtml(h('div', { className, style, dataScbScrolly: interactive ? '' : undefined }, [grid]));
 }
 
 const TEXT = 'minmax(12rem, 1fr)';
 const CODE = 'minmax(50%, auto)';
+/** Where the block sticks, below the site header. */
+const STICKY = 'calc(var(--sl-nav-height, 0px) + var(--sl-mobile-toc-height, 0px) + 1rem)';
 const WIDE = SIDE_SIZES.slice(1).map((w) => `.${S}-${w}`);
 
 const styled = new WeakSet<Request>();
@@ -249,23 +263,23 @@ ${SIDE_SIZES.map((w) => {
     display: grid;
     grid-template-columns: ${TEXT} ${CODE};
     gap: 22px;
-    /* Shorter than the block, so that the active step's text stays level with the block. */
-    --${S}-slot: min(30vh, 0.6 * var(--${S}-height, 50vh));
   }
   ${on}.${S}-code-left .${S}-grid { grid-template-columns: ${CODE} ${TEXT}; }
   ${on}.${S}-code-left .${S}-code { order: -1; }
   ${on} .${S}-steps {
-    /* So that the first and the last step can reach the middle of the block, while the block is stuck. */
-    padding-block: max(0px, var(--${S}-lead, 0px) - var(--${S}-slot) / 2)
-      max(0px, var(--${S}-height, 50vh) - var(--${S}-lead, 0px) - var(--${S}-slot) / 2);
+    /* So that the last step can reach the middle of the block, while the block is stuck. */
+    padding-bottom: max(0px, var(--${S}-height, 50vh) - var(--${S}-lead, 0px));
   }
   ${on} .${S}-step {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: var(--${S}-slot);
-    margin-top: 0;
+    margin-top: var(--${S}-gap, 0.75rem);
     opacity: 0.38;
+  }
+  ${on} .${S}-step:first-child { margin-top: 0; }
+  ${on} .${S}-text {
+    /* Starlight's <Card>, with fallbacks for sites without Starlight. */
+    border: 1px solid var(--sl-color-gray-5, color-mix(in srgb, currentColor 25%, transparent));
+    background-color: var(--sl-color-black, transparent);
+    padding: 1rem 1.25rem;
   }
   ${on} .${S}-step:is(.${S}-on, :focus-visible) { opacity: 1; }
   ${on} .${S}-step:not(.${S}-on) { cursor: pointer; }
@@ -280,11 +294,39 @@ ${SIDE_SIZES.map((w) => {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  ${on}.${S}-layout-frame .${S}-grid { grid-template-columns: 2fr 3fr; gap: 0; }
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-grid { grid-template-columns: 3fr 2fr; }
+  ${on}.${S}-layout-frame .${S}-code {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    order: 0;
+    position: static;
+    align-self: stretch;
+  }
+  ${on}.${S}-layout-frame .${S}-steps {
+    grid-column: 1;
+    grid-row: 1;
+    z-index: 1;
+    /* The code stops at the bottom of the frame, and the last step still scrolls past its middle. */
+    padding: calc(var(--${S}-head, 0px) + 1rem) 1rem 1rem;
+  }
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-steps { grid-column: 2; }
+  ${on}.${S}-layout-frame .${S}-code :is(.expressive-code, figure) { height: 100%; }
+  ${on}.${S}-layout-frame .${S}-code figure { display: flex; flex-direction: column; }
+  ${on}.${S}-layout-frame .${S}-code pre {
+    flex: 1;
+    padding-inline: 40% 0;
+    /* Not a scroll container, so that the code sticks to the window. */
+    overflow: clip;
+    align-items: flex-start;
+  }
+  ${on}.${S}-layout-frame.${S}-code-left .${S}-code pre { padding-inline: 0 40%; }
+  ${on}.${S}-layout-frame .${S}-code pre > code { position: sticky; top: ${STICKY}; }
   ${on} .${S}-code {
     /* The versions share one cell, so the block keeps the height of the tallest one. */
     display: grid;
     position: sticky;
-    top: calc(var(--sl-nav-height, 0px) + var(--sl-mobile-toc-height, 0px) + 1rem);
+    top: ${STICKY};
     align-self: start;
     margin-top: 0;
   }

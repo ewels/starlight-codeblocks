@@ -179,3 +179,28 @@ test('needs a wider container for the columns when the lines are longer, and can
   const out = scrollycoding([html, steps[0]].join('\n'), { codeSide: 'left' });
   expect(out).toMatch(/^<div class="scb-scrolly scb-scrolly-800 scb-scrolly-code-left"/);
 });
+
+test('sets the gap between the steps', async () => {
+  const { html } = await render(code.join('\n'));
+  const out = scrollycoding([html, steps[0]].join('\n'), { gap: '2rem' });
+  expect(out).toMatch(/^<div class="[^"]*" style="--scb-scrolly-gap: 2rem"/);
+  expect(scrollycoding([html, steps[0]].join('\n'))).not.toContain('--scb-scrolly-gap');
+});
+
+test('renames the SVG references in each copy, so that a file icon keeps its gradients', async () => {
+  const { html } = await render(['```py title="cart.py"', 'total = 0', '```'].join('\n'));
+  expect(html).toContain('url(#');
+  const out = scrollycoding([html, steps[0], steps[1]].join('\n'));
+  const ids = new Set([...out.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const refs = [...out.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+  expect(refs.length).toBeGreaterThan(0);
+  expect(refs.filter((ref) => !ids.has(ref))).toEqual([]);
+});
+
+test('layout="frame" marks the component for the tall frame', async () => {
+  const { html } = await render(code.join('\n'));
+  expect(scrollycoding([html, steps[0]].join('\n'), { layout: 'frame' })).toMatch(
+    /^<div class="scb-scrolly scb-scrolly-\d+ scb-scrolly-layout-frame"/,
+  );
+  expect(scrollycoding([html, steps[0]].join('\n'))).not.toContain('scb-scrolly-layout-frame');
+});

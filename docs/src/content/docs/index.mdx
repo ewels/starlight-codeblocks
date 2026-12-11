@@ -110,6 +110,17 @@ const data = await res.json();
 import express from 'express';
 
 const app = express();
+app.listen(3000);
+```
+
+<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
+<Step focus="3">Create the app object that holds routes and middleware.</Step>
+<Step focus="4">Start listening on port 3000.</Step>
+
+```js title="server.js"
+import express from 'express';
+
+const app = express();
 app.use(express.json());
 
 app.get('/health', (req, res) => {
@@ -119,11 +130,8 @@ app.get('/health', (req, res) => {
 app.listen(3000);
 ```
 
-<Step focus="1">Import Express. Nothing else is needed for a small server.</Step>
-<Step focus="3">Create the app object that holds routes and middleware.</Step>
 <Step focus="4">Parse JSON request bodies before any route sees them.</Step>
 <Step focus="6-8">Answer health checks with a small JSON payload.</Step>
-<Step focus="10">Start listening on port 3000.</Step>
 
 </Scrollycoding>
 

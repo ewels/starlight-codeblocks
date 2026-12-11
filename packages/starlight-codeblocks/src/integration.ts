@@ -33,6 +33,7 @@ type VitePlugin = {
 };
 
 const EC_CONFIG = 'virtual:astro-expressive-code/ec-config';
+const ICON_ID = 'virtual:starlight-codeblocks/icon';
 const EC_CONFIG_OVERRIDE = '\0starlight-codeblocks:ec-config';
 
 interface IntegrationOptions {
@@ -41,12 +42,15 @@ interface IntegrationOptions {
   ecConfigOverride?: { file: string | undefined };
   /** Style and load API cards on links outside code blocks, such as those of starlight-pydocs. */
   apiCardPage?: boolean;
+  /** Give `<Step>` Starlight's `<Icon>`. */
+  starlight?: boolean;
 }
 
 export function codeblocksIntegration({
   options,
   ecConfigOverride,
   apiCardPage = true,
+  starlight = false,
 }: IntegrationOptions): AstroIntegration {
   let refreshDigest = () => false;
   return {
@@ -79,17 +83,22 @@ export function codeblocksIntegration({
         if (list) addMarkdownPlugins(list, mdastPlugins(options, logger), unified);
         const plugins = clientModulePlugins(config.build.assets);
         if (ecConfigOverride) plugins.push(ecConfigPlugin(ecConfigOverride.file));
-        if (options.inlineHighlighting) plugins.push(cssPlugin(INLINE_CSS_ID, inlineStyles));
+        plugins.push(
+          virtualModule(ICON_ID, () =>
+            starlight ? "export { Icon } from '@astrojs/starlight/components';" : 'export const Icon = undefined;',
+          ),
+        );
+        if (options.inlineHighlighting) plugins.push(virtualModule(INLINE_CSS_ID, inlineStyles));
         // Astro applies `assetsPrefix` only to the build; dev serves the assets under the base.
         const base = (command === 'build' ? jsAssetsPrefix(config.build.assetsPrefix) : undefined) ?? config.base;
         if (options.apiLinks && apiCardPage) {
-          plugins.push(cssPlugin(CARD_CSS_ID, apiCardPageStyles));
+          plugins.push(virtualModule(CARD_CSS_ID, apiCardPageStyles));
           const script = apiCardLoader(base, config.build.assets);
           if (script) injectScript('page', script);
         }
         if (options.swatches !== false && options.swatches.prose) {
           const swatches = options.swatches;
-          plugins.push(cssPlugin(SWATCH_CSS_ID, () => proseSwatchStyles(swatches)));
+          plugins.push(virtualModule(SWATCH_CSS_ID, () => proseSwatchStyles(swatches)));
           const script = swatches.copy && pageLoader('swatches', base, config.build.assets);
           if (script) injectScript('page', script);
         }
@@ -283,7 +292,7 @@ export default { ...user, plugins: [...(user.plugins ?? []), ...plugins] };`
 }
 
 /** Theme styles for elements outside code blocks. They need the site engine's themes, so they build on first load. */
-function cssPlugin(id: string, css: () => string): VitePlugin {
+function virtualModule(id: string, css: () => string): VitePlugin {
   return {
     name: `starlight-codeblocks:${id}`,
     resolveId: (source) => (source === id ? `\0${id}` : undefined),

@@ -117,7 +117,7 @@ with path.open() as fh:  # [!annotate] Opens the file and closes it when the blo
 
 Docs: https://ewels.github.io/starlight-codeblocks/features/scrollycoding/
 
-Use for a walkthrough of a code block in prose steps. On a wide screen, the steps scroll in a column and the block stays in view. The step at the middle of the block, or a step that the reader clicks or focuses, sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
+Use for a walkthrough of a code block in prose steps, also when the code changes from step to step. On a wide screen, the steps scroll in a column of cards and the block stays in view. The step at the middle of the block, or a step that the reader clicks or focuses, sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
 
 | Syntax | Where |
 |---|---|
@@ -125,8 +125,12 @@ Use for a walkthrough of a code block in prose steps. On a wide screen, the step
 | `<Step>` ... `</Step>` | After the code block, one for each step |
 | `focus="<range>"` | On `<Step>`: a range without braces, such as `6-8` |
 | `mark="<range>"` | On `<Step>`: marks lines as well |
+| `title="<text>"` | On `<Step>`: a heading for the step, as on a Starlight `<Card>` |
+| `icon="<name>"` | On `<Step>`, with `title`: a Starlight icon before the title. Starlight sites only. |
 | A code block between two steps | A new version of the code. The next steps count its lines. |
 | `codeSide="left"` | On `<Scrollycoding>`: the code in the left column. The default is `right`. |
+| `gap="<length>"` | On `<Scrollycoding>`: the space between the steps in the two-column layout, such as `2rem`. The default is `0.75rem`. |
+| `layout="frame"` | On `<Scrollycoding>`: the steps go inside the block, whose frame is as tall as the steps. The code stays in view inside the frame. |
 
 ````mdx
 import { Scrollycoding, Step } from 'starlight-codeblocks/components';
