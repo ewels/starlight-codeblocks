@@ -1,5 +1,6 @@
 import { dismiss, hoverPopovers } from './shared/hover.ts';
 import { anchored, EDGE, follow } from './shared/position.ts';
+import { rect, viewport } from './shared/zoom.ts';
 
 const SELECT = 'data-scb-squiggle-select';
 const stops = new WeakMap<Element, () => void>();
@@ -11,10 +12,10 @@ const popoverOf = (squiggle: Element) => squiggle.querySelector<HTMLElement>(':s
 /** The script version of the popover styles: above the text from its first character, else below it. */
 function above(popover: HTMLElement, squiggle: HTMLElement) {
   const gap = 6;
-  const a = squiggle.getBoundingClientRect();
-  const { width, height } = popover.getBoundingClientRect();
+  const a = rect(squiggle);
+  const { width, height } = rect(popover);
   const top = a.top - gap - height >= EDGE ? a.top - gap - height : a.bottom + gap;
-  const left = Math.max(EDGE, Math.min(a.left, innerWidth - width - EDGE));
+  const left = Math.max(EDGE, Math.min(a.left, viewport(popover).width - width - EDGE));
   Object.assign(popover.style, { margin: '0', top: `${top}px`, left: `${left}px` });
 }
 

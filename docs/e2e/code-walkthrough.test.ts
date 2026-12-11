@@ -177,6 +177,42 @@ test('start="last" opens on the last step, copies it, and Previous animates back
   await expect(shown).toContainText('return "Hello, " + name');
 });
 
+test('on a zoomed page, a token that moves starts where it was', async ({ page }) => {
+  test.skip(reduced(), 'Nothing moves.');
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = '1.5';
+  });
+  await expect(steps(page, 3)).toHaveAttribute('data-scb-steps-ready');
+  // The `:` at the end of `def greet(name, greeting="Hello"):`, which moves left on the way back to step 1.
+  const before = await current(page, 3).evaluate((block) => {
+    const walker = document.createTreeWalker(block.querySelector('.ec-line') as Node, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = node.textContent?.indexOf(':') ?? -1;
+      if (at < 0) continue;
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return range.getBoundingClientRect().x;
+    }
+    return Number.NaN;
+  });
+  await current(page, 3).getByRole('button', { name: 'Previous' }).click();
+  const start = await page.waitForFunction(
+    () => {
+      const token = [...document.querySelectorAll('.scb-steps-move > *')].find((el) => el.textContent === ':');
+      if (!token?.getAnimations().length) return undefined;
+      for (const animation of document.getAnimations()) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      return token.getBoundingClientRect().x;
+    },
+    undefined,
+    { polling: 'raf' },
+  );
+  expect(Math.abs(((await start.jsonValue()) ?? Number.NaN) - before)).toBeLessThanOrEqual(1);
+});
+
 test('without JavaScript, every step shows as its own block, with its label', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

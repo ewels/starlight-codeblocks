@@ -1,3 +1,4 @@
+import { rect, viewport, zoomOf } from '../client/shared/zoom.ts';
 import type { StepTokens } from './steps.ts';
 
 const S = 'scb-scrolly';
@@ -85,7 +86,7 @@ function setup(root: HTMLElement) {
     moved = offset;
   };
   const away = (step: HTMLElement) => {
-    const { top, bottom } = step.getBoundingClientRect();
+    const { top, bottom } = rect(step);
     const at = line + moved;
     return Math.max(top - at, at - bottom, 0);
   };
@@ -101,7 +102,8 @@ function setup(root: HTMLElement) {
     if (scrolled >= 1 && !shrunk) {
       pinned = undefined;
       const now = current();
-      place(now > 0 ? Math.max(0, now - scrolled) : Math.min(0, now + scrolled), false);
+      const by = scrolled / zoomOf(root);
+      place(now > 0 ? Math.max(0, now - by) : Math.min(0, now + by), false);
     }
     if (pinned) {
       level(pinned);
@@ -127,15 +129,15 @@ function setup(root: HTMLElement) {
   };
   function level(step: HTMLElement) {
     if (tall || !code || !grid) return;
-    const box = code.getBoundingClientRect();
+    const box = rect(code);
     const now = current();
     const [top, bottom] = [box.top - now, box.bottom - now];
-    const area = grid.getBoundingClientRect();
-    const { top: stepTop, height } = step.getBoundingClientRect();
+    const area = rect(grid);
+    const { top: stepTop, height } = rect(step);
     const want = stepTop + height / 2 - (top + line - stuck);
     place(
       want > 0
-        ? Math.max(0, Math.min(want, Math.min(area.bottom, innerHeight) - bottom))
+        ? Math.max(0, Math.min(want, Math.min(area.bottom, viewport(root).height) - bottom))
         : Math.min(0, Math.max(want, Math.max(area.top, stuck) - top)),
       true,
     );
@@ -160,7 +162,8 @@ function setup(root: HTMLElement) {
     }
     const sticky = tall ? codes[0] : code;
     const top = sticky && height ? Number.parseFloat(getComputedStyle(sticky).top) || 0 : 0;
-    line = Math.round(height ? Math.min(top + height / 2, (top + innerHeight) / 2) : innerHeight / 2);
+    const view = viewport(root).height;
+    line = Math.round(height ? Math.min(top + height / 2, (top + view) / 2) : view / 2);
     stuck = top;
     root.style.setProperty('--scb-scrolly-line', `${line}px`);
     root.style.setProperty('--scb-scrolly-lead', `${line - top}px`);
@@ -200,7 +203,7 @@ function setup(root: HTMLElement) {
     show(step);
     // After the permalinks script scrolls to the line, which in the sticky column need not reach the step.
     requestAnimationFrame(() =>
-      scrollBy({ top: step.getBoundingClientRect().top - line + 1, behavior: reduce.matches ? 'auto' : 'smooth' }),
+      scrollBy({ top: (rect(step).top - line) * zoomOf(step) + 1, behavior: reduce.matches ? 'auto' : 'smooth' }),
     );
   };
   root.addEventListener('beforematch', (event) => reveal(event.target as Element), true);

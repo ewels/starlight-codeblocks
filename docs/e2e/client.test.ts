@@ -56,10 +56,18 @@ test.describe('client module loader', () => {
 });
 
 test.describe('positioning helper', () => {
-  const position = ts.transpileModule(
-    readFileSync(new URL('../../packages/starlight-codeblocks/src/client/shared/position.ts', import.meta.url), 'utf8'),
-    { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
-  ).outputText;
+  const transpile = (name: string) =>
+    ts
+      .transpileModule(
+        readFileSync(
+          new URL(`../../packages/starlight-codeblocks/src/client/shared/${name}.ts`, import.meta.url),
+          'utf8',
+        ),
+        { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
+      )
+      .outputText.replaceAll(/from '\.\/(\w+)\.ts'/g, "from './$1.js'");
+  const position = transpile('position');
+  const zoom = transpile('zoom');
   const html = `<style>body { margin: 0 } .expressive-code { ${floatStyles} } #anchor { position: fixed }</style>
 <div class="expressive-code">
   <button id="anchor">1</button>
@@ -67,8 +75,13 @@ test.describe('positioning helper', () => {
 </div>
 <script type="module">import { place } from '/position.js'; window.place = place;</script>`;
 
-  for (const mode of ['anchor positioning', 'script fallback']) {
-    test.describe(mode, () => {
+  for (const [mode, scale] of [
+    ['anchor positioning', 1],
+    ['script fallback', 1],
+    ['anchor positioning', 1.5],
+    ['script fallback', 1.5],
+  ] as const) {
+    test.describe(`${mode} at zoom ${scale}`, () => {
       test.beforeEach(async ({ page }) => {
         if (mode === 'script fallback') {
           await page.addInitScript(() => {
@@ -77,19 +90,23 @@ test.describe('positioning helper', () => {
               property === 'position-area' ? false : supports(property, value as string)) as typeof CSS.supports;
           });
         }
-        await serve(page, { '/': html, '/position.js': position });
+        await serve(page, { '/': html, '/position.js': position, '/zoom.js': zoom });
         await page.goto(`${origin}/`);
         await page.waitForFunction(() => 'place' in window);
+        await page.evaluate((z) => {
+          document.documentElement.style.zoom = String(z);
+        }, scale);
       });
 
       test('opens below the anchor, above it when there is no room below, and inside the viewport', async ({
         page,
       }) => {
-        const open = (anchor: { top: string; left: string }) =>
+        // Offsets from the edges, not `vh` and `vw`, which the zoom enlarges.
+        const open = (anchor: Partial<Record<'top' | 'bottom' | 'left' | 'right', string>>) =>
           page.evaluate((style) => {
             const button = document.getElementById('anchor') as HTMLElement;
             const card = document.getElementById('card') as HTMLElement;
-            Object.assign(button.style, style);
+            Object.assign(button.style, { top: 'auto', bottom: 'auto', left: 'auto', right: 'auto' }, style);
             if (card.matches(':popover-open')) card.hidePopover();
             card.showPopover();
             (window as unknown as { place: (f: HTMLElement, a: HTMLElement) => void }).place(card, button);
@@ -99,10 +116,11 @@ test.describe('positioning helper', () => {
 
         const below = await open({ top: '20px', left: '20px' });
         expect(below.card.top).toBeGreaterThanOrEqual(below.anchor.bottom);
-        expect(below.card.top - below.anchor.bottom).toBeLessThanOrEqual(8);
-        const above = await open({ top: 'calc(100vh - 40px)', left: '20px' });
+        expect(below.card.top - below.anchor.bottom).toBeLessThanOrEqual(8 * scale);
+        const above = await open({ bottom: '20px', left: '20px' });
         expect(above.card.bottom).toBeLessThanOrEqual(above.anchor.top);
-        const edge = await open({ top: '20px', left: 'calc(100vw - 30px)' });
+        expect(above.anchor.top - above.card.bottom).toBeLessThanOrEqual(8 * scale);
+        const edge = await open({ top: '20px', right: '10px' });
         expect(edge.card.right).toBeLessThanOrEqual(edge.width);
         expect(edge.card.left).toBeGreaterThanOrEqual(0);
       });
