@@ -28,90 +28,268 @@ export function toMs(value: string, fallback: number) {
   return /\ds$/.test(value.trim()) ? n * 1000 : n;
 }
 
-/** Animates the tokens from one step to the next inside the `pre` of the new step, then shows its real code again. */
-export function animate(group: HTMLElement, from: StepTokens, to: StepTokens) {
+// Keep in step with readTokens(), which leaves out the lines that are hidden at build time.
+const SHOWN = '.ec-line:not(summary > *, [hidden], .scb-hidden-line:not(.scb-hidden-open), details:not([open]) *)';
+
+/** The keys of the tokens of each line, with its line break. */
+function lineKeys(tokens: StepTokens) {
+  const out: number[][] = [[]];
+  for (const [key, content] of tokens) {
+    out[out.length - 1].push(key);
+    if (content === '\n') out.push([]);
+  }
+  out.pop();
+  return out;
+}
+
+/** For each line of `to`, the line of `from` that it shares the most tokens with, if any. */
+function matchLines(from: StepTokens, to: StepTokens) {
+  const lineOf = new Map<number, number>();
+  lineKeys(from).forEach((keys, n) => {
+    for (const key of keys) lineOf.set(key, n);
+  });
+  return lineKeys(to).map((keys) => {
+    const count = new Map<number, number>();
+    for (const key of keys) {
+      const n = lineOf.get(key);
+      if (n !== undefined) count.set(n, (count.get(n) ?? 0) + 1);
+    }
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  });
+}
+
+interface Place {
+  el: HTMLElement;
+  top: number;
+  height: number;
+  opacity: string;
+  filter: string;
+}
+
+// Rows between the lines, such as callouts, hidden lines markers and section summaries.
+const ROWS = ':scope > :not(.ec-line, details), :scope details > :not(.ec-line, details)';
+
+/** Where the lines and rows of a block sit, from the top of its code, with the fade and blur of focus. */
+function places(code: Element) {
+  const top = code.getBoundingClientRect().top;
+  const place = (el: HTMLElement): Place => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return { el, top: rect.top - top, height: rect.height, opacity: style.opacity, filter: style.filter };
+  };
+  return {
+    lines: [...code.querySelectorAll<HTMLElement>(SHOWN)].map(place),
+    rows: [...code.querySelectorAll<HTMLElement>(ROWS)].filter((row) => row.checkVisibility()).map(place),
+  };
+}
+
+export type Snapshot = NonNullable<ReturnType<typeof snapshot>>;
+
+/** The places in a step's block. Take it before the next step shows, which moves focus and hover off this one. */
+export function snapshot(group: HTMLElement) {
+  const pre = group.querySelector('pre');
+  const code = pre?.querySelector('code');
+  if (!pre || !code) return;
+  return { group, pre, ...places(code), height: pre.getBoundingClientRect().height };
+}
+
+/**
+ * Animates a block from one step to the next. Lines and rows that are in both steps slide from their old place,
+ * with everything that other features draw on them. New ones fade in, and copies of the old ones fade out. A line
+ * that changes moves its tokens with magic-move over the real line, whose text is hidden meanwhile.
+ * `old` is the snapshot of the step before.
+ */
+export function animate(group: HTMLElement, from: StepTokens, to: StepTokens, old: Snapshot) {
   const pre = group.querySelector('pre');
   const code = pre?.querySelector('code');
   if (!pre || !code) return () => {};
-  // Keep in step with readTokens(), which leaves out the lines that are hidden at build time.
-  const real = code.querySelectorAll<HTMLElement>(
-    '.ec-line:not(summary > *, [hidden], .scb-hidden-line:not(.scb-hidden-open), details:not([open]) *)',
-  );
+  // Split diff moves the lines into the rows of a grid, with copies, so they have no place to slide from.
+  if (pre.classList.contains('scb-split') || old.pre.classList.contains('scb-split')) return () => {};
+  const now = places(code);
   // The tokens end every line with a line break. A different count means that the reader opened or closed
   // lines since the build, so the animation would not match the block.
-  if (real.length !== lines(to).length - 1) return () => {};
-  // The tokens have no line backgrounds or diff markers, so a diff would lose them until the animation ends.
-  if (code.querySelector('.ec-line:is(.ins, .del)')) return () => {};
-  // Callouts, hidden-line and skipped code markers, and section summaries change the height of the block, so it would jump.
-  const rows = code.querySelectorAll(':scope > :not(.ec-line, details), summary, .scb-skip-line');
-  if ([...rows].some((row) => row.checkVisibility())) return () => {};
+  if (!now.lines.length || now.lines.length !== lines(to).length - 1 || old.lines.length !== lines(from).length - 1)
+    return () => {};
   const style = getComputedStyle(group.querySelector('figure') ?? group);
   const i = style.getPropertyValue('--ec-codeblocksWalkthrough-themeIndex').trim() || '0';
   const duration = toMs(style.getPropertyValue('--ec-codeblocksWalkthrough-duration'), 480);
-  // Expressive Code picks the token colour of the theme with a selector that needs `.ec-line`, so each token names its own.
-  const theme = `;color:var(--${i},inherit);font-style:var(--${i}fs,inherit);font-weight:var(--${i}fw,inherit)`;
-  const info = (tokens: StepTokens) =>
-    ({
-      tokens: tokens.map(([key, content, htmlStyle]) => ({
-        key: String(key),
-        content,
-        offset: 0,
-        htmlStyle: htmlStyle + theme,
-      })),
-    }) as unknown as KeyedTokensInfo;
+  const easing = 'cubic-bezier(.2, .7, .2, 1)';
+  const timing = { duration, easing };
+  const anims: Animation[] = [];
+  // Opacity and filter have no end keyframe, so they end at the live focus state, which can change meanwhile.
+  const slide = (to: Place, from: Place) =>
+    anims.push(
+      to.el.animate(
+        [
+          { transform: `translateY(${from.top - to.top}px)`, opacity: from.opacity, filter: from.filter },
+          { transform: 'none' },
+        ],
+        timing,
+      ),
+    );
+  const fadeIn = (to: Place) => anims.push(to.el.animate([{ opacity: 0, offset: 0 }], timing));
 
-  const box = document.createElement('div');
-  box.className = `${S}-anim`;
-  box.setAttribute('aria-hidden', 'true');
-  const move = document.createElement('div');
-  move.className = `${S}-move`;
-  const added = newLines(from, to);
-  // magic-move replaces the children of its container, so the tints sit next to it.
-  box.append(
-    move,
-    ...added.map((n) => {
-      const tint = document.createElement('div');
-      tint.className = `${S}-new`;
-      tint.style.setProperty('--scb-steps-line', String(n));
-      return tint;
-    }),
-  );
-  code.style.display = 'none';
-  pre.append(box);
-  const start = performance.now();
+  const origin = pre.getBoundingClientRect();
+  const codeRect = code.getBoundingClientRect();
+  const ghosts = document.createElement('div');
+  ghosts.className = `${S}-ghosts`;
+  ghosts.setAttribute('aria-hidden', 'true');
+  ghosts.inert = true;
+  Object.assign(ghosts.style, {
+    top: `${codeRect.top - origin.top - pre.clientTop}px`,
+    left: `${codeRect.left - origin.left - pre.clientLeft + pre.scrollLeft}px`,
+    width: `${code.scrollWidth}px`,
+  });
+  const fadeOut = (from: Place) => {
+    const copy = from.el.cloneNode(true) as HTMLElement;
+    for (const el of [copy, ...copy.querySelectorAll('[id]')]) el.removeAttribute('id');
+    copy.style.top = `${from.top}px`;
+    ghosts.append(copy);
+    anims.push(copy.animate([{ opacity: from.opacity }, { opacity: 0 }], timing));
+  };
+
+  const lineHeight = Math.min(...[...now.lines, ...old.lines].map((p) => p.height));
+  // magic-move lays a line out on one row, so a line that wraps changes without it.
+  const wraps = (p: Place) => p.height > lineHeight + 0.5;
+  const match = matchLines(from, to);
+  const fromText = lines(from);
+  const toText = lines(to);
+  const kept = new Set<number>();
+  const changedFrom = new Set<number>();
+  const changedTo = new Set<number>();
+  now.lines.forEach((place, n) => {
+    const m = match[n];
+    if (m === undefined || !old.lines[m]) {
+      fadeIn(place);
+      return;
+    }
+    kept.add(m);
+    slide(place, old.lines[m]);
+    if (fromText[m] !== toText[n] && !wraps(place) && !wraps(old.lines[m])) {
+      changedFrom.add(m);
+      changedTo.add(n);
+      place.el.classList.add(`${S}-morph`);
+    }
+  });
+  old.lines.forEach((place, m) => {
+    if (!kept.has(m)) fadeOut(place);
+  });
+  const oldRows = [...old.rows];
+  for (const row of now.rows) {
+    const m = oldRows.findIndex((o) => o.el.textContent === row.el.textContent);
+    if (m < 0) fadeIn(row);
+    else slide(row, oldRows.splice(m, 1)[0]);
+  }
+  for (const row of oldRows) fadeOut(row);
+
+  const added = newLines(from, to).flatMap((n) => now.lines[n]?.el ?? []);
+  for (const line of added) {
+    line.classList.add(`${S}-new`);
+    const clear = () => line.classList.remove(`${S}-new`);
+    // Hiding the step cancels the animation, which would otherwise play again when the step shows.
+    line.addEventListener('animationend', clear, { once: true });
+    line.addEventListener('animationcancel', clear, { once: true });
+  }
+
+  const height = pre.getBoundingClientRect().height;
+  const resize = Math.abs(old.height - height) > 0.5;
+  pre.classList.add(`${S}-animating`);
+  pre.append(ghosts);
+  if (resize) {
+    Object.assign(pre.style, { boxSizing: 'border-box', height: `${old.height}px`, overflowY: 'hidden' });
+    pre.getBoundingClientRect();
+    pre.style.transition = `height ${duration}ms ${easing}`;
+    pre.style.height = `${height}px`;
+  }
+  let box: HTMLElement | undefined;
   let finished = false;
-  const done = (ended = false) => {
+  const done = () => {
     if (finished) return;
     finished = true;
-    box.remove();
-    code.style.display = '';
-    if (!ended) return;
-    // The real lines take over the tint where the animation left it.
-    for (const n of added) {
-      const line = real[n];
-      if (!line) continue;
-      line.style.animationDelay = `${start - performance.now()}ms`;
-      line.classList.add(`${S}-new`);
-      const clear = () => {
-        line.classList.remove(`${S}-new`);
-        line.style.animationDelay = '';
-      };
-      // Hiding the step cancels the animation, which would otherwise play again when the step shows.
-      line.addEventListener('animationend', clear, { once: true });
-      line.addEventListener('animationcancel', clear, { once: true });
-    }
+    for (const anim of anims) anim.cancel();
+    ghosts.remove();
+    box?.remove();
+    for (const n of changedTo) now.lines[n].el.classList.remove(`${S}-morph`);
+    pre.classList.remove(`${S}-animating`);
+    if (resize) for (const name of ['box-sizing', 'height', 'overflow-y', 'transition']) pre.style.removeProperty(name);
   };
-  const renderer = new MagicMoveRenderer(move, {
-    duration,
-    // New tokens fade in while the others move, and the tint of a new line starts with them.
-    delayMove: 0,
-    delayLeave: 0,
-    delayEnter: 0,
-    easing: 'cubic-bezier(.2, .7, .2, 1)',
-    containerStyle: false,
-    animateContainer: false,
-  });
-  renderer.render(info(from));
-  renderer.render(info(to)).then(() => done(true));
-  return () => done();
+  try {
+    if (changedTo.size) morph(pre);
+  } catch (error) {
+    done();
+    throw error;
+  }
+  Promise.allSettled(anims.map((anim) => anim.finished)).then(done);
+  return done;
+
+  /** Moves the tokens of the changed lines with magic-move, over the real lines. */
+  function morph(pre: HTMLPreElement) {
+    // Expressive Code picks the token colour of the theme with a selector that needs `.ec-line`, so each token names its own.
+    const theme = `;color:var(--${i},inherit);font-style:var(--${i}fs,inherit);font-weight:var(--${i}fw,inherit)`;
+    // magic-move resets the class of a moved token, which stops its move, so a link's underline goes inline.
+    const underlines = new Map<string, string>();
+    const underline = (links?: string) => {
+      if (!links) return '';
+      if (!underlines.has(links)) {
+        const selector = `a.${links.split(' ').map(CSS.escape).join('.')}`;
+        const link = group.querySelector(selector) ?? old.group.querySelector(selector);
+        const s = link && getComputedStyle(link);
+        underlines.set(
+          links,
+          s
+            ? `;text-decoration:${s.textDecorationLine} ${s.textDecorationStyle} ${s.textDecorationColor} ${s.textDecorationThickness};text-underline-offset:${s.textUnderlineOffset}`
+            : '',
+        );
+      }
+      return underlines.get(links);
+    };
+    // Each line sits where readers see it: a block spacer leaves room for rows and taller lines above it. The
+    // tokens of the other lines keep their place in the flow, hidden, as their real lines slide.
+    const info = (tokens: StepTokens, at: Place[], changed: Set<number>, side: string) => {
+      let line = 0;
+      let start = true;
+      return {
+        tokens: tokens.flatMap(([key, content, htmlStyle, htmlClass]) => {
+          const space = at[line] ? at[line].top - (line ? at[line - 1].top + lineHeight : 0) : 0;
+          const spacer =
+            start && space > 0.5
+              ? [{ key: `${side}${line}`, content: '', offset: 0, htmlStyle: `display:block;height:${space}px` }]
+              : [];
+          const hide = changed.has(line) ? '' : ';visibility:hidden';
+          start = content === '\n';
+          if (start) line++;
+          return [
+            ...spacer,
+            { key: String(key), content, offset: 0, htmlStyle: htmlStyle + theme + underline(htmlClass) + hide },
+          ];
+        }),
+      } as unknown as KeyedTokensInfo;
+    };
+    const first = now.lines[0].el.querySelector('.code') ?? now.lines[0].el;
+    const at = first.getBoundingClientRect();
+    // Wrapped lines hang their indent with a padding and a negative text-indent. Line numbers add a border.
+    const { borderLeftWidth, borderTopWidth, paddingLeft, paddingTop, textIndent } = getComputedStyle(first);
+    const px = (...values: string[]) => values.reduce((sum, v) => sum + (Number.parseFloat(v) || 0), 0);
+    const el = document.createElement('div');
+    box = el;
+    el.className = `${S}-anim`;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = `${at.left - origin.left - pre.clientLeft + pre.scrollLeft + px(borderLeftWidth, paddingLeft, textIndent)}px`;
+    el.style.top = `${codeRect.top - origin.top - pre.clientTop + px(borderTopWidth, paddingTop)}px`;
+    const move = document.createElement('div');
+    move.className = `${S}-move`;
+    el.append(move);
+    pre.append(el);
+    const renderer = new MagicMoveRenderer(move, {
+      duration,
+      delayMove: 0,
+      delayLeave: 0,
+      delayEnter: 0,
+      easing,
+      containerStyle: false,
+      animateContainer: false,
+    });
+    renderer.render(info(from, old.lines, changedFrom, 'f'));
+    renderer.render(info(to, now.lines, changedTo, 't'));
+  }
 }

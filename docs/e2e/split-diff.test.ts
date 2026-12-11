@@ -89,13 +89,11 @@ test('the pressed button stands apart from the other by more than its text colou
   expect(await css(split, 'backgroundColor')).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('a walkthrough of diffs changes step without the token animation, which would drop the diff colours', async ({
-  page,
-}) => {
+test('a walkthrough of diffs keeps the diff colours of its lines while they move', async ({ page }) => {
   once();
   const walkthrough = output(page, 4);
   await walkthrough.getByRole('button', { name: 'Next' }).click();
-  // The click handler starts the animation, so it is there at once or not at all.
-  expect(await walkthrough.locator('.scb-steps-anim').count()).toBe(0);
-  await expect(walkthrough.locator('.scb-steps-current .ec-line.ins')).toHaveCount(4);
+  const added = walkthrough.locator('.scb-steps-current .ec-line.ins');
+  await expect(added).toHaveCount(4);
+  expect(await css(added.first(), 'backgroundColor')).not.toBe('rgba(0, 0, 0, 0)');
 });
