@@ -121,8 +121,8 @@ figure[data-scb-mark-copy] > .copy { display: none; }
 .${WRAP}:has([data-copied]) .${WRAP}-feedback { opacity: 1; transform: none; }
 @media (hover: hover) {
   .${BTN} { opacity: 0; width: 2rem; height: 2rem; }
-  [data-scb-mark-copy='block']:hover .${BTN}:not(:hover),
-  .${BTN}:focus-visible, .${BTN}[data-copied], .${BTN}[data-scb-shown]:not(:hover) { opacity: 0.75; }
+  [data-scb-mark-copy='block']:hover .${BTN}:not(:hover, :focus-visible),
+  .${BTN}:is([data-copied], [data-scb-shown]):not(:hover, :focus-visible) { opacity: 0.75; }
 }
 /* Room for the button, so that it does not cover the end of the line. */
 .ec-line:has(> .${WRAP}) .code { padding-inline-end: calc(${cssVar('codePaddingInline')} + 2rem); }`,

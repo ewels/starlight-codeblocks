@@ -18,7 +18,7 @@ test('a run button copies its lines with the keyboard, and the copy button of th
   const button = block.getByRole('button', { name: 'Copy lines 4–6' });
   await button.focus();
   expect(await css(button, 'outlineStyle')).toBe('solid');
-  await expect.poll(opacity(block)).toBe('0.75');
+  await expect.poll(opacity(block)).toBe('1');
   await page.keyboard.press('Enter');
   await expect.poll(() => clipboard(page)).toBe("app.get('/health', (req, res) => {\n  res.json({ ok: true });\n});");
   await expect(block.locator('.scb-mark-copy-live')).toHaveText('Copied');
