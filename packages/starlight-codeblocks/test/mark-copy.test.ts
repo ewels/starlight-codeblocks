@@ -35,9 +35,23 @@ test('gives each run of marked lines a button that copies the run, and hides the
 });
 
 test('marks the lines of a run, so that hover can find its button', async () => {
-  const { html } = await render(block('yaml {2-4} markCopy', ...yaml));
-  expect(html.match(/class="ec-line[^"]*scb-mark-copy-start/g)).toHaveLength(1);
-  expect(html.match(/class="ec-line[^"]*scb-mark-copy-cont/g)).toHaveLength(2);
+  const { html } = await render(block('yaml {2-4, 6} markCopy', ...yaml));
+  expect(html.match(/class="ec-line[^"]*scb-mark-copy-start/g)).toHaveLength(2);
+  expect(html.match(/data-scb-run="0"/g)).toHaveLength(3);
+  expect(html.match(/data-scb-run="1"/g)).toHaveLength(1);
+});
+
+test('puts the button on the first line of the run that is not hidden, and still copies the whole run', async () => {
+  const { html } = await render(block('yaml {2-4} hidden={2} markCopy', ...yaml));
+  expect(buttons(html)).toEqual([['Copy lines 2–4', '  web:\n    image: nginx:1.27\n    ports:']]);
+  const start = selectAll('.scb-mark-copy-start', fromHtml(html, { fragment: true }));
+  expect(start).toHaveLength(1);
+  expect(start[0].properties.className).not.toContain('scb-hidden-line');
+  expect(html).toMatch(/class="scb-mark-copy-wrap scb-mark-copy-wrap-multi /);
+  const single = await render(block('yaml {2-3} hidden={2} markCopy', ...yaml));
+  expect(single.html).not.toContain('scb-mark-copy-wrap-multi');
+  const gone = await render(block('yaml {2} hidden={2} markCopy', ...yaml));
+  expect(buttons(gone.html)).toEqual([]);
 });
 
 test('reads lines marked with [!code highlight]', async () => {

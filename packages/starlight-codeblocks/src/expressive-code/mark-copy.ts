@@ -4,12 +4,12 @@ import { encodeCode } from '../client/shared/copy.ts';
 import { clientJsModules } from '../client-modules.ts';
 import { uiTexts } from '../translations.ts';
 import { blockSetting, type CodeblocksPlugin, lineElement, lineNumber, warn } from './core.ts';
+import { isHiddenLine } from './hidden-lines.ts';
 import { PREFIX } from './styles.ts';
 
 const BTN = `${PREFIX}-mark-copy`;
 const WRAP = `${BTN}-wrap`;
 const START = `${BTN}-start`;
-const CONT = `${BTN}-cont`;
 
 type Hover = 'block' | 'lines';
 
@@ -32,11 +32,14 @@ export function pluginMarkCopy({
     // Draws Expressive Code's copy button from its settings. Its `.copy` class would make other features read this as the block's copy button.
     baseStyles: ({ cssVar }) => `
 figure[data-scb-mark-copy] > .copy { display: none; }
+/* Sticky in the line's code cell, so that it stays at the visible end of a block that scrolls sideways. No height, so that the line keeps its height. */
 .${WRAP} {
-  position: absolute;
-  inset-block-start: 50%;
+  position: sticky;
+  grid-area: code;
+  justify-self: end;
+  align-self: center;
+  height: 0;
   inset-inline-end: calc(${cssVar('uiPaddingInline')} / 2);
-  translate: 0 -50%;
   display: flex;
   gap: 0.25rem;
   align-items: center;
@@ -44,9 +47,11 @@ figure[data-scb-mark-copy] > .copy { display: none; }
   z-index: 1;
 }
 .${WRAP}-multi {
-  inset-block-start: 0.25rem;
-  translate: none;
+  align-self: start;
+  align-items: flex-start;
+  margin-block-start: 0.25rem;
 }
+.${PREFIX}-split-copy .${WRAP} { display: none; }
 .${BTN} {
   position: relative;
   margin: 0;
@@ -117,11 +122,7 @@ figure[data-scb-mark-copy] > .copy { display: none; }
 @media (hover: hover) {
   .${BTN} { opacity: 0; width: 2rem; height: 2rem; }
   [data-scb-mark-copy='block']:hover .${BTN}:not(:hover),
-  .${BTN}:focus-visible, .${BTN}[data-copied] { opacity: 0.75; }
-  /* A hovered line belongs to the nearest run start before it, so a later start with a hovered line after it rules this one out. */
-  [data-scb-mark-copy='lines'] .${START}:is(:hover, :has(~ .${CONT}:hover)):not(:has(~ .${START} ~ .${CONT}:hover, ~ .${START}:hover)) .${BTN}:not(:hover) {
-    opacity: 0.75;
-  }
+  .${BTN}:focus-visible, .${BTN}[data-copied], .${BTN}[data-scb-shown]:not(:hover) { opacity: 0.75; }
 }
 /* Room for the button, so that it does not cover the end of the line. */
 .ec-line:has(> .${WRAP}) .code { padding-inline-end: calc(${cssVar('codePaddingInline')} + 2rem); }`,
@@ -141,12 +142,14 @@ figure[data-scb-mark-copy] > .copy { display: none; }
             open = true;
           }
         }
+        // Without a figure to carry `data-scb-mark-copy`, the client module never loads.
+        const figure = select('figure', renderData.blockAst);
+        if (!figure) return;
         if (runs.length === 0) {
           if (!own) return;
           warn(context, '`markCopy` needs marked lines, such as `{2-4}`. The block keeps its copy button.');
           return;
         }
-        const figure = select('figure', renderData.blockAst);
         const blockHover = blockSetting(
           context,
           'markCopy.hover',
@@ -154,15 +157,16 @@ figure[data-scb-mark-copy] > .copy { display: none; }
           hover,
           '`"block"` or `"lines"`',
         );
-        if (figure) figure.properties.dataScbMarkCopy = blockHover;
+        figure.properties.dataScbMarkCopy = blockHover;
         const say = uiTexts(locale);
-        for (const run of runs) {
-          const element = lineElement(run[0]);
+        for (const [index, run] of runs.entries()) {
+          const shown = run.filter((line) => !isHiddenLine(codeBlock, line));
+          const element = shown[0] && lineElement(shown[0]);
           if (!element) continue;
           addClassName(element, START);
-          for (const line of run.slice(1)) {
-            const next = lineElement(line);
-            if (next) addClassName(next, CONT);
+          for (const line of run) {
+            const el = lineElement(line);
+            if (el) el.properties.dataScbRun = index;
           }
           const first = lineNumber(codeBlock, run[0]);
           const last = lineNumber(codeBlock, run.at(-1) as ExpressiveCodeLine);
@@ -172,7 +176,7 @@ figure[data-scb-mark-copy] > .copy { display: none; }
           element.children.push(
             h(
               'span',
-              { class: `${WRAP} ${run.length > 1 ? `${WRAP}-multi ` : ''}${PREFIX}-needs-js ${PREFIX}-no-print` },
+              { class: `${WRAP} ${shown.length > 1 ? `${WRAP}-multi ` : ''}${PREFIX}-needs-js ${PREFIX}-no-print` },
               [
                 h('span', { class: `${WRAP}-feedback`, ariaHidden: 'true' }, copied),
                 h(
@@ -191,7 +195,7 @@ figure[data-scb-mark-copy] > .copy { display: none; }
             ),
           );
         }
-        if (figure) figure.children.push(h('span', { class: `${PREFIX}-sr-only ${BTN}-live`, ariaLive: 'polite' }));
+        figure.children.push(h('span', { class: `${PREFIX}-sr-only ${BTN}-live`, ariaLive: 'polite' }));
       },
     },
   };

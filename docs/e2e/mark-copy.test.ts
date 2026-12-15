@@ -27,7 +27,7 @@ test('a run button copies its lines with the keyboard, and the copy button of th
 test('a button sits inside its run: at the top of a longer run, centred on one line', async ({ page }) => {
   const block = example(page, 1);
   const run = await block.locator('.scb-mark-copy-start').first().boundingBox();
-  const next = await block.locator('.scb-mark-copy-cont').first().boundingBox();
+  const next = await block.locator('[data-scb-run="0"]:not(.scb-mark-copy-start)').first().boundingBox();
   const multi = await block.locator('.scb-mark-copy').first().boundingBox();
   expect(multi && run && next).toBeTruthy();
   if (!multi || !run || !next) return;
@@ -43,7 +43,7 @@ test('each button shows over its own lines, or over the block with hover="block"
   test.skip(phone(), 'Touch screens show the buttons without hover.');
   const block = example(page, 1);
   await expect.poll(opacity(block, 0)).toBe('0');
-  await block.locator('.scb-mark-copy-cont').hover();
+  await block.locator('[data-scb-run="0"]:not(.scb-mark-copy-start)').hover();
   await expect.poll(opacity(block, 0)).toBe('0.75');
   expect(await opacity(block, 1)()).toBe('0');
   await block.locator('.ec-line').nth(4).hover();

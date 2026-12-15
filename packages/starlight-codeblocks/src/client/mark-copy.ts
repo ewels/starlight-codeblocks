@@ -20,6 +20,20 @@ async function click(event: MouseEvent) {
   );
 }
 
+let shown: Element | null | undefined;
+
+/** With `hover="lines"`, shows the button of the run under the pointer. Lines of a run need not be siblings: collapsed sections and split view move them. */
+function over(event: Event) {
+  const line = (event.target as Element).closest?.<HTMLElement>('[data-scb-mark-copy="lines"] [data-scb-run]');
+  const button = line
+    ?.closest('figure')
+    ?.querySelector(`.scb-mark-copy-start[data-scb-run="${line.dataset.scbRun}"]:not(.scb-split-copy) .scb-mark-copy`);
+  if (button === shown) return;
+  shown?.removeAttribute('data-scb-shown');
+  button?.setAttribute('data-scb-shown', '');
+  shown = button;
+}
+
 let ready = false;
 
 /** Copies one run of marked lines from its own button. */
@@ -27,4 +41,6 @@ export default function initMarkCopy() {
   if (ready) return;
   ready = true;
   document.addEventListener('click', click);
+  document.addEventListener('mouseover', over);
+  document.documentElement.addEventListener('mouseleave', over);
 }
