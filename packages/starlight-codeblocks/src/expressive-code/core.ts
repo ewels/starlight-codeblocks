@@ -89,6 +89,7 @@ const decorations = [
   'run-start',
   'run-lines',
   'permalink',
+  'mark-copy-wrap',
 ]
   .map((name) => `.${PREFIX}-${name}`)
   .join(', ');

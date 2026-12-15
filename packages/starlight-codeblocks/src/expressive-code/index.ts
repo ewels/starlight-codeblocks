@@ -14,6 +14,7 @@ import { pluginFocus } from './focus.ts';
 import { pluginFootnotes } from './footnotes.ts';
 import { pluginHiddenLines } from './hidden-lines.ts';
 import { pluginLineStates } from './line-states.ts';
+import { pluginMarkCopy } from './mark-copy.ts';
 import { pluginMentions } from './mentions.ts';
 import { pluginNotation } from './notation.ts';
 import { pluginPermalinks } from './permalinks.ts';
@@ -45,6 +46,7 @@ export {
   pluginFootnotes,
   pluginHiddenLines,
   pluginLineStates,
+  pluginMarkCopy,
   pluginMentions,
   pluginNotation,
   pluginPermalinks,
@@ -89,6 +91,7 @@ export function createPlugins(options: ResolvedOptions, base?: string): Expressi
       : []),
     ...(options.swatches ? [pluginSwatches(options.swatches)] : []),
     ...(options.shellCopy ? [pluginShellCopy(options.shellCopy)] : []),
+    ...(options.markCopy ? [pluginMarkCopy(options.markCopy)] : []),
     ...(options.codeLinks ? [pluginCodeLinks({ base })] : []),
     ...(options.apiLinks ? [pluginApiLinks({ ...options.apiLinks, base })] : []),
     ...(options.placeholders ? [pluginPlaceholders(options.placeholders)] : []),

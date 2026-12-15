@@ -15,6 +15,7 @@ test('turns every feature on with defaults, in new objects on each call', () => 
   expect(options.footnotes).toEqual({ sticky: false, style: 'outline' });
   expect(options.shellCopy).toEqual({ prompts: ['$ ', '> '] });
   expect(options.expandable).toEqual({ lines: 12, auto: false });
+  expect(options.markCopy).toEqual({ auto: false, hover: 'lines' });
   expect(options.skippedCode).toEqual({ commentAliases: { '*': ['...'] }, bareAliases: { json: ['...'] } });
   expect(options.inlineHighlighting).toEqual({ defaultLanguage: false });
   expect(options.playgrounds).toEqual({});
@@ -69,6 +70,8 @@ test('rejects options that are not valid, with an OptionsError that names the op
     [{ scrollycoding: { steps: 'box' } }, '`scrollycoding.steps` must be'],
     [{ scrollycoding: { gap: 'wide' } }, '`scrollycoding.gap` must be'],
     [{ expandable: { lines: 0 } }, '`expandable.lines` must be number, got 0'],
+    [{ markCopy: { auto: 'yes' } }, '`markCopy.auto` must be'],
+    [{ markCopy: { hover: 'frame' } }, '`markCopy.hover` must be'],
     [{ skippedCode: { aliases: ['...'] } }, 'unknown option `skippedCode.aliases`'],
     [{ skippedCode: { commentAliases: { '*': [' '] } } }, '`skippedCode.commentAliases` must be'],
     [{ skippedCode: { bareAliases: { json: '...' } } }, '`skippedCode.bareAliases` must be'],

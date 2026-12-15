@@ -50,7 +50,12 @@ export const sidebar = [
   },
   {
     label: 'Copy and run',
-    items: ['features/smart-shell-copy', 'features/open-in-playground', 'features/run-code'],
+    items: [
+      'features/smart-shell-copy',
+      'features/copy-marked-lines',
+      'features/open-in-playground',
+      'features/run-code',
+    ],
   },
   {
     label: 'Extend',

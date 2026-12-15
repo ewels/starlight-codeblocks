@@ -99,6 +99,7 @@ export interface CodeblocksOptions {
   hiddenLines?: false;
   skippedCode?: false | { commentAliases?: Record<string, string[]>; bareAliases?: Record<string, string[]> };
   shellCopy?: false | { prompts?: string[] };
+  markCopy?: false | { auto?: boolean; hover?: 'block' | 'lines' };
   wordDiff?: false | { minSimilarity?: number };
   splitDiff?: false | { view?: 'unified' | 'split'; switch?: boolean; sync?: boolean };
   whitespace?: false;
@@ -412,6 +413,26 @@ export const optionsReference: Record<FeatureName, Feature> = {
         default: ['$ ', '> '],
         description: 'Line starts that mark a command. A code block can set its own on its fence line.',
         valid: isStringArray,
+      },
+    },
+  },
+  markCopy: {
+    description: 'Gives each run of marked lines its own copy button in place of the copy button of the block.',
+    page: 'features/copy-marked-lines',
+    fields: {
+      auto: {
+        type: 'boolean',
+        default: false,
+        description:
+          'Gives every block with marked lines the buttons, without the attribute. `markCopy=false` turns it off for one block.',
+        valid: (value) => typeof value === 'boolean',
+      },
+      hover: {
+        type: "'block' | 'lines'",
+        default: 'lines',
+        description:
+          'Show each button only when the mouse cursor is over its own marked lines, or show every button when the mouse cursor is over the block. A code block can set its own on its fence line.',
+        valid: oneOf('block', 'lines'),
       },
     },
   },

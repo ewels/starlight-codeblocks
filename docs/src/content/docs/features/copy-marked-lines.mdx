@@ -1,0 +1,105 @@
+---
+title: Copy marked lines
+description: Give each run of marked lines its own copy button, so readers copy only the lines that matter.
+---
+
+import Example from '../../../components/Example.astro';
+import Options from '../../../components/Options.astro';
+
+A block often shows a whole file so that readers see where a change goes, but readers only need the marked lines. Copy marked lines gives each run of marked lines its own copy button at the end of its first line. The copy button of the block goes away, so readers copy what the block points at.
+
+To turn it on for every block with marked lines, set the [`auto` option](#options). To turn it on for one block, add `markCopy` to the fence line:
+
+export const basic = `
+\`\`\`js {4-6} markCopy
+import express from 'express';
+
+const app = express();
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
+app.listen(3000);
+\`\`\`
+`;
+
+<Example code={basic} />
+
+## Syntax
+
+To turn the buttons on for every block with marked lines, set `auto`:
+
+```js title="astro.config.mjs"
+codeblocks({
+  markCopy: { auto: true },
+});
+```
+
+You can also set the feature for one block, with these optional attributes on the code block fence line:
+
+| Syntax | What it does |
+|---|---|
+| `markCopy` | Turns the buttons on for the block |
+| `markCopy=false` | Turns the buttons off for the block, when the `auto` option turns them on |
+| `markCopy.hover="block"` | Shows every button when the mouse cursor is over the block, not only over its own lines |
+
+The marked lines come from Expressive Code's ranges, such as `{4-6}`, or from `[!code highlight]`. A block with `markCopy` and no marked lines keeps its copy button, and the build warns.
+
+## Examples
+
+### Two runs
+
+Each run of marked lines gets its own button:
+
+export const two = `
+\`\`\`yaml {2-3, 7} markCopy
+services:
+  web:
+    image: nginx:1.27
+    ports:
+      - "8080:80"
+  db:
+    image: postgres:17
+\`\`\`
+`;
+
+<Example code={two} />
+
+### Show every button over the block
+
+By default, each button shows only when the mouse cursor is over its own marked lines. With `markCopy.hover="block"`, every button shows when the mouse cursor is over the block, as the copy button of the block does. The site option `markCopy.hover` sets this for every block.
+
+export const lines = `
+\`\`\`yaml {2-3, 7} markCopy markCopy.hover="block"
+services:
+  web:
+    image: nginx:1.27
+    ports:
+      - "8080:80"
+  db:
+    image: postgres:17
+\`\`\`
+`;
+
+<Example code={lines} />
+
+### Lines marked with `[!code highlight]`
+
+The `[!code highlight]` directive marks lines too, and each run of those lines gets a button:
+
+export const directive = `
+\`\`\`py markCopy
+import os
+
+API_KEY = os.environ["API_KEY"]  # [!code highlight]
+client = Client(API_KEY)  # [!code highlight]
+
+print(client.status())
+\`\`\`
+`;
+
+<Example code={directive} />
+
+## Options
+
+<Options />
