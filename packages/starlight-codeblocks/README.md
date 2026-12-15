@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/logotype.svg" width="800" alt="starlight-codeblocks">
 </h1>
 
-A Starlight and Astro plugin that adds 29 features to code blocks, such as focus, line states, annotations, links to API docs and runnable examples. It builds on Expressive Code, so the code blocks you already have keep working.
+A Starlight and Astro plugin that adds 30 features to code blocks, such as focus, line states, annotations, links to API docs and runnable examples. It builds on Expressive Code, so the code blocks you already have keep working.
 
 Using an agent? [Point it at the bundled skill](https://ewels.github.io/starlight-codeblocks/agent-skill/).
 
@@ -505,6 +505,22 @@ Resolved 1 package in 180ms
 <img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/smart-shell-copy.webp" alt="A terminal block with prompts and their output. The mouse cursor clicks the Copy commands button in the title bar. A caption below the block then shows the copied text: the commands only, without the prompts or the output.">
 
 [Smart shell copy documentation](https://ewels.github.io/starlight-codeblocks/features/smart-shell-copy/)
+
+</details>
+
+<details>
+<summary>Copy marked lines</summary>
+
+Give each run of marked lines its own copy button, so readers copy only the lines that matter. Turn it on for every block with marked lines with the `markCopy.auto` option, or for one block with `markCopy`.
+
+````md
+```js {4-6} markCopy
+```
+````
+
+<img src="https://raw.githubusercontent.com/ewels/starlight-codeblocks/main/.github/assets/readme/copy-marked-lines.webp" alt="A JavaScript block with three marked lines. The mouse cursor moves over the marked lines and clicks the copy button at the end of the first one. A caption below the block then shows the copied text: the three marked lines only.">
+
+[Copy marked lines documentation](https://ewels.github.io/starlight-codeblocks/features/copy-marked-lines/)
 
 </details>
 

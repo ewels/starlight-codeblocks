@@ -461,6 +461,30 @@ export const attributesReference: AttributeDoc[] = [
     example: { lang: 'sh', meta: 'shellCopy.prompts="% "', code: '% npm run build\nBuilt in 2.1 s' },
   },
   {
+    name: 'markCopy',
+    syntax: ['markCopy', 'markCopy=false'],
+    description:
+      'Gives each run of marked lines its own copy button, in place of the copy button of the block. `false` turns off the `markCopy.auto` option for the block.',
+    page: 'features/copy-marked-lines',
+    example: {
+      lang: 'js',
+      meta: '{2} markCopy',
+      code: "const host = 'localhost'\nconst port = 8080\nconst debug = false",
+    },
+  },
+  {
+    name: 'markCopy.hover',
+    syntax: ['markCopy.hover="lines"', 'markCopy.hover="block"'],
+    description:
+      'Shows each button when the mouse cursor is over its own marked lines, or every button when it is over the block. It overrides the `markCopy.hover` option for the block.',
+    page: 'features/copy-marked-lines',
+    example: {
+      lang: 'js',
+      meta: '{2} markCopy markCopy.hover="block"',
+      code: "const host = 'localhost'\nconst port = 8080\nconst debug = false",
+    },
+  },
+  {
     name: 'wordDiff.minSimilarity',
     syntax: ['wordDiff.minSimilarity=<0-1>'],
     description:

@@ -4,7 +4,7 @@ description: A plugin for Starlight and Astro that adds focus, line states, anno
 template: splash
 hero:
   tagline: |
-    This plugin adds 29 features to the <a href="https://expressive-code.com">Expressive Code</a> blocks of
+    This plugin adds 30 features to the <a href="https://expressive-code.com">Expressive Code</a> blocks of
     <a href="https://starlight.astro.build">Starlight</a> and <a href="/starlight-codeblocks/install/astro/">Astro</a> sites.
     Use them to enrich code blocks.
     <span class="agent-skill">Using an agent? <a href="/starlight-codeblocks/agent-skill/">Point it at the bundled skill</a>.</span>
@@ -480,6 +480,21 @@ Installed 1 executable: ruff
 $ ruff check src/ \
     --fix
 Found 3 errors (3 fixed, 0 remaining).
+```
+
+</Feature>
+
+<Feature page="features/copy-marked-lines">
+
+```js {4-6} markCopy
+import express from 'express';
+
+const app = express();
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
+app.listen(3000);
 ```
 
 </Feature>

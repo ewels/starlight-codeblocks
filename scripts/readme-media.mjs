@@ -91,6 +91,30 @@ const features = [
       await rec.hold(2400);
     },
   },
+  {
+    slug: 'copy-marked-lines',
+    run: async (page, rec) => {
+      await rec.hold(1200);
+      await rec.point(block(page).locator('.scb-mark-copy-start'));
+      await rec.hold(800);
+      await rec.click(block(page).locator('.scb-mark-copy'));
+      await rec.hold(1600);
+      const copied = await page.evaluate(() => navigator.clipboard.readText());
+      await block(page).evaluate((el, text) => {
+        const box = document.createElement('aside');
+        box.className = 'starlight-aside starlight-aside--tip scb-readme-copied';
+        box.setAttribute('aria-label', 'Copied to clipboard');
+        box.style.marginTop = '0.75rem';
+        box.innerHTML =
+          '<p class="starlight-aside__title" aria-hidden="true">Copied to clipboard</p>' +
+          '<div class="starlight-aside__content"><pre style="margin:0;white-space:pre-wrap;font:inherit"></pre></div>';
+        box.querySelector('pre').textContent = text;
+        el.after(box);
+      }, copied);
+      await rec.include(page.locator('.scb-readme-copied'));
+      await rec.hold(2400);
+    },
+  },
   { slug: 'word-level-diff' },
   {
     slug: 'split-diff',

@@ -194,6 +194,12 @@ The highlighted code is a normal `code` element, with the same characters as bef
 - Output lines are muted and have no syntax colours. Their position after a command also marks them as output.
 - In a Python session, the `>>>` and `...` prompts stay on the page and are read with the commands.
 
+### Copy marked lines
+
+- Each button is a native `button`. Its accessible name says which lines it copies, such as "Copy line 7". After a copy, a live region announces "Copied".
+- A button shows when it has keyboard focus, also when the mouse cursor is not over its lines. On a touch screen, the buttons always show.
+- The buttons come after the code of their line, so screen readers read the code first.
+
 ### Open in playground
 
 - The button is a link, or a form button for playgrounds that take a post.
